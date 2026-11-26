@@ -1,123 +1,162 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
   ShoppingBag,
   Heart,
   ArrowRight,
-  Star,
   ShieldCheck,
   Truck,
   RotateCcw,
   Scissors,
   CheckCircle2,
-  ChevronRight,
   TrendingUp,
+  Lock,
+  RefreshCw,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useAuth } from '@/context/AuthContext';
+import {
+  productService,
+  CategoryDTO,
+  ProductDTO,
+} from '@/services/productService';
 
-interface ProductItem {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  originalPrice: number;
-  rating: number;
-  reviewsCount: number;
-  tag: string;
-  imageUrl: string;
-  inStock: boolean;
-}
-
-const FEATURED_PRODUCTS: ProductItem[] = [
-  {
-    id: '1',
-    name: 'Varanasi Pure Katan Silk Saree in Crimson & Antique Zari',
-    category: 'Heritage Sarees',
-    price: 18499,
-    originalPrice: 24999,
-    rating: 4.9,
-    reviewsCount: 142,
-    tag: 'Bestseller',
-    imageUrl: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
-    inStock: true,
-  },
-  {
-    id: '2',
-    name: 'Gulbahar Hand-Embroidered Raw Silk Bridal Lehenga Set',
-    category: 'Bridal Couture',
-    price: 44999,
-    originalPrice: 55000,
-    rating: 5.0,
-    reviewsCount: 89,
-    tag: 'Artisan Heirloom',
-    imageUrl: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
-    inStock: true,
-  },
-  {
-    id: '3',
-    name: 'Chanderi Tissue Anarkali Suit with Resham Threadwork',
-    category: 'Kurta & Sets',
-    price: 9499,
-    originalPrice: 12999,
-    rating: 4.8,
-    reviewsCount: 215,
-    tag: 'Festive Pick',
-    imageUrl: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80',
-    inStock: true,
-  },
-  {
-    id: '4',
-    name: 'Champagne Georgette Drape Saree with Pearl Scalloped Border',
-    category: 'Contemporary Drapes',
-    price: 14899,
-    originalPrice: 18500,
-    rating: 4.9,
-    reviewsCount: 96,
-    tag: 'Limited Edition',
-    imageUrl: 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=800&q=80',
-    inStock: true,
-  },
+// Fallback curated categories for offline/guest view
+const FALLBACK_CATEGORIES: CategoryDTO[] = [
+  { id: 1, name: 'Heritage Sarees' },
+  { id: 2, name: 'Bridal Couture' },
+  { id: 3, name: 'Kurta & Sets' },
+  { id: 4, name: 'Contemporary Drapes' },
+  { id: 5, name: 'Artisan Dupattas & Stoles' },
+  { id: 6, name: 'Festive Lehengas' },
 ];
 
-const CATEGORIES = [
+// Fallback products for preview if unauthenticated or offline
+const FALLBACK_PRODUCTS: ProductDTO[] = [
   {
-    name: 'Banarasi Silks',
-    tagline: 'Centuries-old looms of Kashi',
-    count: '140+ Designs',
-    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80',
+    id: 1,
+    name: 'Varanasi Pure Katan Silk Saree in Crimson & Antique Zari',
+    description: 'Handwoven on traditional pit looms by master artisans of Varanasi.',
+    price: 18499.0,
+    stock: 12,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: [
+      'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
+    ],
   },
   {
-    name: 'Bridal & Festive Lehengas',
-    tagline: 'Hand-sewn zardozi & marodi work',
-    count: '65+ Masterpieces',
-    image: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80',
+    id: 2,
+    name: 'Gulbahar Hand-Embroidered Raw Silk Bridal Lehenga Set',
+    description: 'Exquisite bridal lehenga set featuring hand-sewn zardozi and marodi work.',
+    price: 44999.0,
+    stock: 5,
+    categoryName: 'Bridal Couture',
+    categoryId: 2,
+    imageUrls: [
+      'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
+    ],
   },
   {
-    name: 'Chanderi & Organza Kurtas',
-    tagline: 'Effortless daytime & soiree grace',
-    count: '90+ Silhouettes',
-    image: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=600&q=80',
+    id: 3,
+    name: 'Chanderi Tissue Anarkali Suit with Resham Threadwork',
+    description: 'Elegant Chanderi tissue anarkali with resham threadwork.',
+    price: 9499.0,
+    stock: 25,
+    categoryName: 'Kurta & Sets',
+    categoryId: 3,
+    imageUrls: [
+      'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80',
+    ],
   },
   {
-    name: 'Artisan Dupattas & Stoles',
-    tagline: 'Pashmina, Bandhani & Kalamkari',
-    count: '80+ Treasures',
-    image: 'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=600&q=80',
+    id: 4,
+    name: 'Champagne Georgette Drape Saree with Pearl Scalloped Border',
+    description: 'Modern drape saree in champagne georgette with hand-stitched pearl border.',
+    price: 14899.0,
+    stock: 15,
+    categoryName: 'Contemporary Drapes',
+    categoryId: 4,
+    imageUrls: [
+      'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=800&q=80',
+    ],
   },
 ];
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
+  const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(false);
+
+  // Cart & Wishlist state
+  const [cart, setCart] = useState<number[]>([]);
+  const [wishlist, setWishlist] = useState<number[]>([]);
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
-  const toggleWishlist = (id: string) => {
+  // Fetch Categories & Products when user is authenticated
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadData = async () => {
+      if (!isAuthenticated) {
+        setCategories(FALLBACK_CATEGORIES);
+        setProducts(FALLBACK_PRODUCTS);
+        return;
+      }
+
+      setIsLoadingProducts(true);
+      try {
+        // Fetch Categories
+        const cats = await productService.getCategories();
+        if (isMounted && cats && cats.length > 0) {
+          setCategories(cats);
+        }
+
+        // Fetch Products (with optional category filter)
+        const prods = await productService.getProducts(selectedCategoryId || undefined);
+        if (isMounted) {
+          setProducts(prods);
+        }
+      } catch (err) {
+        console.warn('Could not fetch live products/categories:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoadingProducts(false);
+        }
+      }
+    };
+
+    loadData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, selectedCategoryId]);
+
+  const handleSelectCategory = (catId: number | null) => {
+    setSelectedCategoryId(catId);
+    if (!isAuthenticated) {
+      // Client-side filter fallback for unauthenticated preview
+      if (catId === null) {
+        setProducts(FALLBACK_PRODUCTS);
+      } else {
+        setProducts(FALLBACK_PRODUCTS.filter((p) => p.categoryId === catId));
+      }
+    }
+  };
+
+  const toggleWishlist = (id: number) => {
     setWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const handleAddToCart = (product: ProductDTO) => {
+    setCart((prev) => [...prev, product.id]);
   };
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -129,14 +168,62 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-maroon-800 selection:text-white">
-      {/* Clean Glassmorphic Navbar */}
-      <AppHeader />
+    <div className="min-h-screen flex flex-col selection:bg-maroon-800 selection:text-white bg-[#faf8f6]">
+      {/* 1. Header with Logo, Cart Icon & Profile Dropdown */}
+      <AppHeader
+        cartCount={cart.length}
+        onOpenCart={() =>
+          alert(`Cart has ${cart.length} item(s). Checkout feature coming next!`)
+        }
+      />
+
+      {/* 2. Category Navigation Bar (Sticky beneath header) */}
+      <nav className="sticky top-20 z-30 bg-white/95 backdrop-blur-md border-b border-rose-900/10 shadow-sm py-3 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1 w-full">
+            <button
+              type="button"
+              onClick={() => handleSelectCategory(null)}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
+                selectedCategoryId === null
+                  ? 'btn-maroon-solid shadow-rose-950/20 scale-[1.02]'
+                  : 'bg-white hover:bg-rose-50 text-slate-700 border border-rose-100 hover:border-rose-300'
+              }`}
+            >
+              All Creations
+            </button>
+
+            {categories.map((cat) => {
+              const isSelected = selectedCategoryId === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => handleSelectCategory(cat.id)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
+                    isSelected
+                      ? 'btn-maroon-solid shadow-rose-950/20 scale-[1.02]'
+                      : 'bg-white hover:bg-rose-50 text-slate-700 border border-rose-100 hover:border-rose-300'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+          </div>
+
+          {isAuthenticated && (
+            <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex-shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Live Catalog</span>
+            </div>
+          )}
+        </div>
+      </nav>
 
       <main className="flex-1">
         {/* ================= HERO SECTION ================= */}
-        <section className="relative overflow-hidden pt-8 pb-20 lg:pt-14 lg:pb-32 px-4 sm:px-6 lg:px-8">
-          {/* Ambient Glow Orbs in Soft Rose / Maroon */}
+        <section className="relative overflow-hidden pt-8 pb-16 lg:pt-12 lg:pb-24 px-4 sm:px-6 lg:px-8">
           <div className="absolute top-1/4 left-10 w-96 h-96 bg-rose-200/35 rounded-full blur-3xl -z-10 pointer-events-none" />
           <div className="absolute top-1/3 right-10 w-96 h-96 bg-pink-100/30 rounded-full blur-3xl -z-10 pointer-events-none" />
 
@@ -144,7 +231,7 @@ export const HomePage: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               {/* Left Hero Content */}
               <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill border border-rose-200 text-maroon-900 text-xs font-semibold shadow-sm">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill border border-rose-200 text-maroon-900 text-xs font-semibold shadow-sm bg-white/60">
                   <Sparkles className="w-4 h-4 text-maroon-700" />
                   <span>The 2026 Royal Heritage Collection</span>
                 </div>
@@ -165,19 +252,26 @@ export const HomePage: React.FC = () => {
                 {/* Call to Actions */}
                 <div className="flex flex-wrap items-center gap-4 pt-2">
                   <a
-                    href="#featured-collections"
+                    href="#product-catalog"
                     className="btn-maroon-solid inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm shadow-lg shadow-rose-950/25 hover:shadow-rose-950/35 hover:scale-[1.02] active:scale-[0.99] transition-all"
                   >
-                    <span>Explore Collections</span>
+                    <span>Browse Collection</span>
                     <ArrowRight className="w-4 h-4" />
                   </a>
 
-                  {!isAuthenticated && (
+                  {!isAuthenticated ? (
                     <Link
                       to="/register"
                       className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
                     >
                       <span>Join The Privé Club</span>
+                    </Link>
+                  ) : (
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
+                    >
+                      <span>My Privé Dashboard</span>
                     </Link>
                   )}
                 </div>
@@ -199,10 +293,9 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Hero Visual: Layered Glass Cards */}
+              {/* Right Hero Visual */}
               <div className="lg:col-span-5 relative">
-                {/* Main Hero Showcase Card */}
-                <div className="relative rounded-3xl overflow-hidden glass-surface-elevated p-3 shadow-2xl border border-rose-200/50">
+                <div className="relative rounded-3xl overflow-hidden glass-surface-elevated p-3 shadow-2xl border border-rose-200/50 bg-white/40">
                   <div className="relative aspect-[3/4] rounded-2xl overflow-hidden">
                     <img
                       src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=85"
@@ -211,13 +304,13 @@ export const HomePage: React.FC = () => {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/10" />
 
-                    <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl glass-surface border border-white/40 text-slate-900 space-y-1">
+                    <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl glass-surface border border-white/40 text-slate-900 space-y-1 bg-white/80">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-maroon-800 tracking-wider uppercase text-[11px]">
                           Masterpiece No. 402
                         </span>
                         <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" /> Ready to Ship
+                          <CheckCircle2 className="w-3 h-3" /> In Stock
                         </span>
                       </div>
                       <h4 className="font-serif font-bold text-base text-slate-900">
@@ -228,243 +321,230 @@ export const HomePage: React.FC = () => {
                       </p>
                     </div>
                   </div>
-
-                  {/* Floating Glass Badges */}
-                  <div className="absolute -top-4 -left-4 glass-surface px-4 py-2.5 rounded-2xl shadow-lg border border-white/60 flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-maroon-800 to-rose-700 flex items-center justify-center text-white shadow-sm">
-                      <Sparkles className="w-4 h-4 text-amber-200" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">Festive Preview</div>
-                      <div className="text-[10px] text-slate-500">Limited Edition Pieces</div>
-                    </div>
-                  </div>
-
-                  <div className="absolute -bottom-4 -right-4 glass-surface px-4 py-2.5 rounded-2xl shadow-lg border border-white/60 flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-sm">
-                      ✓
-                    </div>
-                    <div>
-                      <div className="text-xs font-bold text-slate-900">Silk Mark Certified</div>
-                      <div className="text-[10px] text-slate-500">100% Genuine Weaves</div>
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ================= CATEGORIES SECTION ================= */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8 bg-rose-50/30 border-y border-rose-900/5">
+        {/* ================= 3. PRODUCT LIST SECTION ================= */}
+        <section id="product-catalog" className="py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10">
+            {/* Section Header */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-rose-900/10">
               <div>
-                <span className="text-maroon-800 text-xs font-bold tracking-widest uppercase">
-                  Curated Catalog
+                <span className="inline-flex items-center gap-1.5 text-maroon-800 text-xs font-bold tracking-widest uppercase">
+                  <TrendingUp className="w-3.5 h-3.5 text-maroon-700" />
+                  {selectedCategoryId === null
+                    ? 'All Collections'
+                    : categories.find((c) => c.id === selectedCategoryId)?.name || 'Filtered'}
                 </span>
                 <h2 className="text-3xl font-serif font-bold text-slate-900 mt-1">
-                  Explore by Heritage Genre
+                  Artisanal Handloom Creations
                 </h2>
               </div>
-              <p className="text-slate-500 text-sm mt-2 sm:mt-0 max-w-md">
-                Every weave tells a sacred story of regional artistry, royal patronage, and enduring tradition.
-              </p>
+
+              {/* Status indicator */}
+              <div className="mt-3 sm:mt-0 flex items-center gap-2">
+                {!isAuthenticated ? (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200">
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Sign in to unlock real-time database stock & prices</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-maroon-900 text-xs font-semibold border border-rose-200">
+                    <Sparkles className="w-3.5 h-3.5 text-rose-700" />
+                    <span>Privé Pricing & Immediate Dispatch</span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {CATEGORIES.map((cat) => (
-                <div
-                  key={cat.name}
-                  className="group relative rounded-3xl overflow-hidden glass-card p-3 cursor-pointer"
+            {/* Loading Spinner */}
+            {isLoadingProducts && (
+              <div className="py-16 flex flex-col items-center justify-center gap-3">
+                <RefreshCw className="w-8 h-8 text-rose-900 animate-spin" />
+                <p className="text-xs text-slate-500 font-medium">
+                  Loading authentic handloom masterworks...
+                </p>
+              </div>
+            )}
+
+            {/* Product Grid */}
+            {!isLoadingProducts && products.length === 0 ? (
+              <div className="py-16 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm">
+                <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <h3 className="text-base font-serif font-bold text-slate-800">
+                  No items found in this category
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Try selecting another category or check back soon for our new releases.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(null)}
+                  className="mt-4 px-4 py-2 rounded-xl btn-maroon-solid text-xs font-semibold"
                 >
-                  <div className="relative aspect-[4/5] rounded-2xl overflow-hidden mb-3">
-                    <img
-                      src={cat.image}
-                      alt={cat.name}
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-                    <span className="absolute top-3 right-3 text-[10px] font-bold px-2.5 py-1 rounded-full glass-surface text-slate-900">
-                      {cat.count}
-                    </span>
-                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <p className="text-xs text-rose-200/90">{cat.tagline}</p>
-                    </div>
-                  </div>
-                  <div className="px-1 py-1 flex items-center justify-between">
-                    <h3 className="font-serif font-bold text-slate-900 text-base group-hover:text-maroon-800 transition-colors">
-                      {cat.name}
-                    </h3>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-maroon-800 group-hover:translate-x-1 transition-all" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                  View All Products
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+                {products.map((product) => {
+                  const isFavorited = wishlist.includes(product.id);
+                  const isAddedToCart = cart.includes(product.id);
+                  const displayImage =
+                    product.imageUrls && product.imageUrls.length > 0
+                      ? product.imageUrls[0]
+                      : 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80';
 
-        {/* ================= BESTSELLERS ================= */}
-        <section id="featured-collections" className="py-20 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center max-w-2xl mx-auto mb-14 space-y-3">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full glass-pill text-maroon-900 text-xs font-semibold border border-rose-200/70">
-                <TrendingUp className="w-3.5 h-3.5 text-maroon-700" /> Handpicked Bestsellers
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-slate-900 tracking-tight">
-                Coveted Heirloom Creations
-              </h2>
-              <p className="text-slate-600 text-sm">
-                Exquisite bridal sets, classic festive sarees, and contemporary festive wear favored by patrons worldwide.
-              </p>
-            </div>
+                  return (
+                    <div
+                      key={product.id}
+                      className="group bg-white rounded-3xl p-3 flex flex-col justify-between border border-rose-900/10 shadow-sm hover:shadow-xl hover:border-rose-300 transition-all duration-300"
+                    >
+                      <div>
+                        {/* Product Image */}
+                        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3.5 bg-slate-100">
+                          <img
+                            src={displayImage}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            loading="lazy"
+                          />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
-              {FEATURED_PRODUCTS.map((product) => {
-                const isFavorited = wishlist.includes(product.id);
-                const discount = Math.round(
-                  ((product.originalPrice - product.price) / product.originalPrice) * 100
-                );
+                          {/* Category Tag */}
+                          <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white shadow-sm">
+                              {product.categoryName}
+                            </span>
+                          </div>
 
-                return (
-                  <div
-                    key={product.id}
-                    className="group glass-card rounded-3xl p-3 flex flex-col justify-between"
-                  >
-                    <div>
-                      {/* Product Image Box */}
-                      <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3.5 bg-slate-100">
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-
-                        {/* Top Tags */}
-                        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-maroon-800 text-white shadow-sm">
-                            {product.tag}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-950 text-white shadow-sm">
-                            {discount}% OFF
-                          </span>
+                          {/* Wishlist Button */}
+                          <button
+                            type="button"
+                            onClick={() => toggleWishlist(product.id)}
+                            aria-label="Save to Wishlist"
+                            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm"
+                          >
+                            <Heart
+                              className={`w-4 h-4 ${
+                                isFavorited ? 'fill-red-500 text-red-500' : ''
+                              }`}
+                            />
+                          </button>
                         </div>
 
-                        {/* Wishlist Button */}
+                        {/* Product Title & Info */}
+                        <div className="px-1 space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                            <span>Stock: {product.stock} units</span>
+                            <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.2 rounded">
+                              Silk Mark
+                            </span>
+                          </div>
+
+                          <h3 className="font-serif font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-maroon-800 transition-colors leading-snug">
+                            {product.name}
+                          </h3>
+
+                          {product.description && (
+                            <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                              {product.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Price and Add to Cart */}
+                      <div className="px-1 pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                          <div className="text-base font-bold font-serif text-maroon-900">
+                            ₹{Number(product.price).toLocaleString('en-IN')}
+                          </div>
+                          <div className="text-[10px] text-slate-400">
+                            All taxes included
+                          </div>
+                        </div>
+
                         <button
-                          onClick={() => toggleWishlist(product.id)}
-                          aria-label="Save to Wishlist"
-                          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full glass-surface flex items-center justify-center text-slate-700 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm"
+                          type="button"
+                          onClick={() => handleAddToCart(product)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm ${
+                            isAddedToCart
+                              ? 'bg-emerald-700 text-white'
+                              : 'btn-maroon-solid'
+                          }`}
                         >
-                          <Heart
-                            className={`w-4 h-4 ${
-                              isFavorited ? 'fill-red-500 text-red-500' : ''
-                            }`}
-                          />
+                          <ShoppingBag className="w-3.5 h-3.5" />
+                          <span>{isAddedToCart ? 'Added' : 'Add to Cart'}</span>
                         </button>
                       </div>
-
-                      {/* Product Details */}
-                      <div className="px-1 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs text-slate-500">
-                          <span>{product.category}</span>
-                          <span className="flex items-center gap-1 text-maroon-800 font-semibold">
-                            <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                            {product.rating} ({product.reviewsCount})
-                          </span>
-                        </div>
-
-                        <h3 className="font-serif font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-maroon-800 transition-colors leading-snug">
-                          {product.name}
-                        </h3>
-                      </div>
                     </div>
-
-                    {/* Price and Action */}
-                    <div className="px-1 pt-3 mt-2 border-t border-slate-200/60 flex items-center justify-between">
-                      <div>
-                        <div className="text-base font-bold font-serif text-maroon-900">
-                          ₹{product.price.toLocaleString('en-IN')}
-                        </div>
-                        <div className="text-[11px] text-slate-400 line-through">
-                          ₹{product.originalPrice.toLocaleString('en-IN')}
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => alert(`Added "${product.name}" to cart!`)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#881337] hover:bg-rose-950 text-white text-xs font-semibold transition-colors shadow-sm"
-                      >
-                        <ShoppingBag className="w-3.5 h-3.5" />
-                        <span>Add</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
 
         {/* ================= BRAND PROMISES ================= */}
-        <section className="py-16 px-4 sm:px-6 lg:px-8">
+        <section className="py-16 px-4 sm:px-6 lg:px-8 bg-rose-50/40 border-y border-rose-900/5">
           <div className="max-w-7xl mx-auto">
-            <div className="glass-surface-elevated rounded-3xl p-8 sm:p-12 border border-rose-200/50 shadow-xl">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <Scissors className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif font-bold text-slate-900 text-base">
-                      Bespoke Tailoring
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Complimentary custom blouse & fall-pico tailoring with every saree purchase.
-                    </p>
-                  </div>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Scissors className="w-6 h-6" />
                 </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <ShieldCheck className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif font-bold text-slate-900 text-base">
-                      Pure Silk Guarantee
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Silk Mark certified fabrics directly sourced from handloom weaving cooperatives.
-                    </p>
-                  </div>
+                <div>
+                  <h4 className="font-serif font-bold text-slate-900 text-base">
+                    Bespoke Tailoring
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Complimentary custom blouse & fall-pico tailoring with every saree purchase.
+                  </p>
                 </div>
+              </div>
 
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <Truck className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif font-bold text-slate-900 text-base">
-                      Express Pan-India
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Safe, insured 2-4 day shipping with tamper-evident luxury keepsake boxes.
-                    </p>
-                  </div>
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
+                <div>
+                  <h4 className="font-serif font-bold text-slate-900 text-base">
+                    Pure Silk Guarantee
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Silk Mark certified fabrics directly sourced from handloom weaving cooperatives.
+                  </p>
+                </div>
+              </div>
 
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <RotateCcw className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h4 className="font-serif font-bold text-slate-900 text-base">
-                      Effortless Returns
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Hassle-free 7-day doorstep return pickup and instant store credit/refund.
-                    </p>
-                  </div>
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Truck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-bold text-slate-900 text-base">
+                    Express Pan-India
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Safe, insured 2-4 day shipping with tamper-evident luxury keepsake boxes.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-maroon-900 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <RotateCcw className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="font-serif font-bold text-slate-900 text-base">
+                    Effortless Returns
+                  </h4>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                    Hassle-free 7-day doorstep return pickup and instant store credit/refund.
+                  </p>
                 </div>
               </div>
             </div>
@@ -473,7 +553,7 @@ export const HomePage: React.FC = () => {
 
         {/* ================= VIP PRIVÉ NEWSLETTER ================= */}
         <section className="py-16 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto relative rounded-3xl overflow-hidden glass-surface-elevated p-8 sm:p-14 border border-rose-200/50 shadow-2xl text-center">
+          <div className="max-w-5xl mx-auto relative rounded-3xl overflow-hidden bg-white p-8 sm:p-14 border border-rose-200/50 shadow-2xl text-center">
             <div className="absolute top-0 right-0 w-80 h-80 bg-rose-200/30 rounded-full blur-3xl -z-10" />
             <div className="absolute bottom-0 left-0 w-80 h-80 bg-pink-200/20 rounded-full blur-3xl -z-10" />
 
@@ -505,7 +585,7 @@ export const HomePage: React.FC = () => {
                     placeholder="Enter your email address"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    className="flex-1 px-4 py-3 rounded-2xl glass-input text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                    className="flex-1 px-4 py-3 rounded-2xl border border-rose-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-rose-800"
                   />
                   <button
                     type="submit"
@@ -520,7 +600,7 @@ export const HomePage: React.FC = () => {
         </section>
       </main>
 
-      {/* ================= FOOTER ================= */}
+      {/* 4. Footer */}
       <footer className="bg-slate-950 text-slate-400 text-xs pt-16 pb-12 border-t border-slate-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Brand Info */}
@@ -540,10 +620,10 @@ export const HomePage: React.FC = () => {
           <div className="space-y-3">
             <h4 className="font-bold text-white text-sm tracking-wide">Collections</h4>
             <ul className="space-y-2">
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Varanasi Katan Silks</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Kanjeevaram Gold Weaves</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Raw Silk Bridal Lehengas</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Chanderi Tissue Sets</a></li>
+              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Varanasi Katan Silks</a></li>
+              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Kanjeevaram Gold Weaves</a></li>
+              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Raw Silk Bridal Lehengas</a></li>
+              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Chanderi Tissue Sets</a></li>
             </ul>
           </div>
 
@@ -563,7 +643,10 @@ export const HomePage: React.FC = () => {
             <h4 className="font-bold text-white text-sm tracking-wide">Member Access</h4>
             <ul className="space-y-2">
               {isAuthenticated ? (
-                <li><Link to="/" className="hover:text-rose-400 transition-colors">Active Member Portal</Link></li>
+                <>
+                  <li><Link to="/dashboard" className="hover:text-rose-400 transition-colors">Active Member Portal</Link></li>
+                  <li><Link to="/change-password" className="hover:text-rose-400 transition-colors">Security Settings</Link></li>
+                </>
               ) : (
                 <>
                   <li><Link to="/login" className="hover:text-rose-400 transition-colors">Sign In</Link></li>
