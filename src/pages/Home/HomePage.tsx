@@ -122,22 +122,14 @@ export const HomePage: React.FC = () => {
         const cats = await productService.getCategories();
         if (isMounted && cats && cats.length > 0) {
           setCategories(cats);
-          // Load the first category by default per ARCHITECTURE.md specification
-          const activeCategoryId = selectedCategoryId !== null ? selectedCategoryId : cats[0].id;
-          if (selectedCategoryId === null) {
-            setSelectedCategoryId(cats[0].id);
-          }
+        }
 
-          // Fetch Products (with selected category filter)
-          const prods = await productService.getProducts(activeCategoryId);
-          if (isMounted) {
-            setProducts(prods);
-          }
-        } else {
-          const prods = await productService.getProducts(selectedCategoryId || undefined);
-          if (isMounted) {
-            setProducts(prods);
-          }
+        // Fetch Products (all products by default when selectedCategoryId is null, or filtered by categoryId)
+        const prods = await productService.getProducts(
+          selectedCategoryId !== null ? selectedCategoryId : undefined
+        );
+        if (isMounted) {
+          setProducts(prods);
         }
       } catch (err) {
         console.warn('Could not fetch live products/categories:', err);
@@ -328,10 +320,10 @@ export const HomePage: React.FC = () => {
                     </Link>
                   ) : (
                     <Link
-                      to="/dashboard"
+                      to="/orders"
                       className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
                     >
-                      <span>My Privé Dashboard</span>
+                      <span>My Orders</span>
                     </Link>
                   )}
                 </div>
