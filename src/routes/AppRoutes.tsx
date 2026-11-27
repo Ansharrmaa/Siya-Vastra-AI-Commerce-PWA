@@ -8,11 +8,24 @@ import { VerifyOtpPage } from '@/pages/VerifyOtp/VerifyOtpPage';
 import { ResetPasswordPage } from '@/pages/ResetPassword/ResetPasswordPage';
 import { HomePage } from '@/pages/Home/HomePage';
 
+// Placeholder Admin Dashboard (will be expanded later)
+const AdminDashboardPage: React.FC = () => (
+  <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+    <div className="text-center">
+      <h1 className="text-3xl font-bold text-slate-900 mb-2">Admin Dashboard</h1>
+      <p className="text-slate-500">Management panel for admin users.</p>
+    </div>
+  </div>
+);
+
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       {/* Home Page — Luxury E-Commerce Storefront */}
       <Route path="/" element={<HomePage />} />
+
+      {/* Admin Dashboard */}
+      <Route path="/admin" element={<AdminDashboardPage />} />
 
       {/* Public Auth Routes */}
       <Route

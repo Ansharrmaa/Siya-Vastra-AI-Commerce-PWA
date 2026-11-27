@@ -114,12 +114,22 @@ export const HomePage: React.FC = () => {
         const cats = await productService.getCategories();
         if (isMounted && cats && cats.length > 0) {
           setCategories(cats);
-        }
+          // Load the first category by default per ARCHITECTURE.md specification
+          const activeCategoryId = selectedCategoryId !== null ? selectedCategoryId : cats[0].id;
+          if (selectedCategoryId === null) {
+            setSelectedCategoryId(cats[0].id);
+          }
 
-        // Fetch Products (with optional category filter)
-        const prods = await productService.getProducts(selectedCategoryId || undefined);
-        if (isMounted) {
-          setProducts(prods);
+          // Fetch Products (with selected category filter)
+          const prods = await productService.getProducts(activeCategoryId);
+          if (isMounted) {
+            setProducts(prods);
+          }
+        } else {
+          const prods = await productService.getProducts(selectedCategoryId || undefined);
+          if (isMounted) {
+            setProducts(prods);
+          }
         }
       } catch (err) {
         console.warn('Could not fetch live products/categories:', err);
@@ -375,7 +385,7 @@ export const HomePage: React.FC = () => {
               <div className="py-16 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm">
                 <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto mb-3" />
                 <h3 className="text-base font-serif font-bold text-slate-800">
-                  No items found in this category
+                  No products found
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
                   Try selecting another category or check back soon for our new releases.

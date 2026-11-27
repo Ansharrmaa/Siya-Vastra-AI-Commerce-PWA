@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { User, LoginRequest } from '@/types/auth';
 import { authService } from '@/services/authService';
-import { apiClient } from '@/services/apiClient';
 
 interface AuthContextType {
   user: User | null;
@@ -10,7 +9,6 @@ interface AuthContextType {
   login: (credentials: LoginRequest) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
-  // Password recovery flow state (in-memory only, never persisted to disk)
   recoveryIdentifier: string | null;
   resetToken: string | null;
   setRecoveryIdentifier: (identifier: string | null) => void;
@@ -24,7 +22,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  // In-memory recovery state
   const [recoveryIdentifier, setRecoveryIdentifier] = useState<string | null>(null);
   const [resetToken, setResetToken] = useState<string | null>(null);
 
@@ -47,9 +44,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const initializeAuth = async () => {
       try {
-        // Initialize CSRF token
-        await apiClient.getCsrfToken();
-        // Check current session
         const currentUser = await authService.getCurrentUser();
         if (isMounted) {
           setUser(currentUser);
@@ -73,7 +67,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (credentials: LoginRequest): Promise<User> => {
-    const authenticatedUser = await authService.login(credentials);
+    const username = credentials.username || credentials.identifier || '';
+    const authenticatedUser = await authService.login({
+      username,
+      password: credentials.password,
+    });
     setUser(authenticatedUser);
     return authenticatedUser;
   };

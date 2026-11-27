@@ -76,6 +76,8 @@ describe('LoginPage Component', () => {
     const user = userEvent.setup();
     const mockUser = {
       id: 1,
+      username: 'testuser',
+      role: 'CUSTOMER' as const,
       fullName: 'Test User',
       email: 'test@example.com',
       mobileNumber: '9876543210',

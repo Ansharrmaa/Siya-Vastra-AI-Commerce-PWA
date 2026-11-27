@@ -2,19 +2,36 @@ import { z } from 'zod';
 
 export const passwordSchema = z
   .string()
-  .min(8, 'Password must be at least 8 characters long')
-  .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
-  .regex(/[a-z]/, 'Must contain at least one lowercase letter')
-  .regex(/\d/, 'Must contain at least one numeric digit')
-  .regex(/[^a-zA-Z0-9]/, 'Must contain at least one special character');
+  .min(6, 'Password must be at least 6 characters long');
 
+/** Schema for POST /api/users/register matching prompt Image 3 & 4 */
+export const userRegisterSchema = z.object({
+  username: z.string().trim().min(1, 'Username is required'),
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
+});
+
+export type UserRegisterFormData = z.infer<typeof userRegisterSchema>;
+
+/** Schema for POST /api/auth/login matching prompt Image 5 & 6 */
+export const userLoginSchema = z.object({
+  username: z.string().trim().min(1, 'Username is required'),
+  password: z.string().min(1, 'Password is required'),
+});
+
+export type UserLoginFormData = z.infer<typeof userLoginSchema>;
+
+// Legacy / Full forms for tests compatibility
 export const registerSchema = z
   .object({
+    username: z.string().optional(),
     fullName: z
       .string()
       .trim()
       .min(3, 'Full name must be at least 3 characters')
-      .max(100, 'Full name cannot exceed 100 characters'),
+      .max(100, 'Full name cannot exceed 100 characters')
+      .optional()
+      .or(z.literal('')),
     email: z
       .string()
       .trim()
@@ -23,61 +40,31 @@ export const registerSchema = z
     mobileNumber: z
       .string()
       .trim()
-      .regex(/^\d{10}$/, 'Mobile number must be exactly 10 digits'),
-    password: passwordSchema,
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
+      .regex(/^\d{10}$/, 'Mobile number must be exactly 10 digits')
+      .optional()
+      .or(z.literal('')),
+    password: z.string().min(6, 'Password must be at least 6 characters'),
+    confirmPassword: z.string().optional(),
   });
 
 export type RegisterFormData = z.infer<typeof registerSchema>;
 
 export const loginSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, 'Email or mobile number is required')
-    .refine(
-      (val) => {
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-        const isMobile = /^\d{10}$/.test(val);
-        return isEmail || isMobile;
-      },
-      {
-        message: 'Enter a valid email address or 10-digit mobile number',
-      }
-    ),
+  username: z.string().optional(),
+  identifier: z.string().optional(),
   password: z.string().min(1, 'Password is required'),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 
 export const forgotPasswordSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(1, 'Email or mobile number is required')
-    .refine(
-      (val) => {
-        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-        const isMobile = /^\d{10}$/.test(val);
-        return isEmail || isMobile;
-      },
-      {
-        message: 'Enter a valid email address or 10-digit mobile number',
-      }
-    ),
+  identifier: z.string().trim().min(1, 'Identifier is required'),
 });
 
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 export const verifyOtpSchema = z.object({
-  otp: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'OTP must be exactly 6 digits'),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be exactly 6 digits'),
 });
 
 export type VerifyOtpFormData = z.infer<typeof verifyOtpSchema>;

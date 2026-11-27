@@ -1,6 +1,6 @@
 import { ApiError, CsrfResponse } from '@/types/auth';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
+const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
 class ApiClient {
   private csrfToken: string | null = null;
@@ -31,7 +31,7 @@ class ApiClient {
 
     this.csrfPromise = (async () => {
       try {
-        const response = await fetch(`${BASE_URL}/auth/csrf`, {
+        const response = await fetch(`${BASE_URL}/api/v1/auth/csrf`, {
           method: 'GET',
           credentials: 'include',
           headers: {

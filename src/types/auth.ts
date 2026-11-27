@@ -1,21 +1,25 @@
 export interface User {
-  id: number | string;
-  fullName: string;
-  email: string;
-  mobileNumber: string;
+  id?: number | string;
+  username: string;
+  role: 'ADMIN' | 'CUSTOMER';
+  email?: string;
+  fullName?: string;
+  mobileNumber?: string;
 }
 
 export interface RegisterRequest {
-  fullName: string;
+  username: string;
   email: string;
-  mobileNumber: string;
   password: string;
-  confirmPassword: string;
+  fullName?: string;
+  mobileNumber?: string;
+  confirmPassword?: string;
 }
 
 export interface LoginRequest {
-  identifier: string;
+  username: string;
   password: string;
+  identifier?: string;
 }
 
 export interface ForgotPasswordRequest {

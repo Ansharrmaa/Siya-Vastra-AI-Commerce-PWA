@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { LogIn, UserCheck } from 'lucide-react';
+import { LogIn, User as UserIcon } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { FormField } from '@/components/forms/FormField';
 import { TextInput } from '@/components/forms/TextInput';
@@ -10,11 +10,9 @@ import { PasswordInput } from '@/components/forms/PasswordInput';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { FormError } from '@/components/common/FormError';
 import { Toast } from '@/components/common/Toast';
-import { loginSchema, LoginFormData } from '@/schemas/authSchemas';
+import { userLoginSchema, UserLoginFormData } from '@/schemas/authSchemas';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/types/auth';
-
-const REMEMBER_IDENTIFIER_KEY = 'siyavastra_saved_identifier';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,7 +21,6 @@ export const LoginPage: React.FC = () => {
 
   const [serverError, setServerError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [rememberMe, setRememberMe] = useState<boolean>(false);
 
   // If redirected from registration or password reset
   useEffect(() => {
@@ -32,62 +29,45 @@ export const LoginPage: React.FC = () => {
     }
   }, [location.state]);
 
-  const savedIdentifier = localStorage.getItem(REMEMBER_IDENTIFIER_KEY) || '';
-
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
+  } = useForm<UserLoginFormData>({
+    resolver: zodResolver(userLoginSchema),
     mode: 'onTouched',
     defaultValues: {
-      identifier: location.state?.identifier || savedIdentifier || '',
+      username: '',
       password: '',
     },
   });
 
-  useEffect(() => {
-    if (savedIdentifier) {
-      setRememberMe(true);
-      setValue('identifier', savedIdentifier);
-    }
-  }, [savedIdentifier, setValue]);
-
-  const onSubmit = async (data: LoginFormData) => {
+  const onSubmit = async (data: UserLoginFormData) => {
     setServerError(null);
     setInfoMessage(null);
 
     try {
-      await login({
-        identifier: data.identifier.trim(),
+      const user = await login({
+        username: data.username.trim(),
         password: data.password,
       });
 
-      // Handle remember me identifier (never store password)
-      if (rememberMe) {
-        localStorage.setItem(REMEMBER_IDENTIFIER_KEY, data.identifier.trim());
+      // Role-based routing: ADMIN → admin dashboard, CUSTOMER → customer home
+      if (user.role === 'ADMIN') {
+        navigate('/admin', { replace: true });
       } else {
-        localStorage.removeItem(REMEMBER_IDENTIFIER_KEY);
+        navigate('/', { replace: true });
       }
-
-      // Navigate directly to Home Page upon successful login
-      navigate('/', { replace: true });
     } catch (err: unknown) {
       const error = err as ApiError;
-      if (error.status === 429) {
-        setServerError('Too many login attempts. Please wait a minute and try again.');
-      } else {
-        setServerError(error.message || 'Invalid credentials. Please verify your details.');
-      }
+      setServerError(error.message || 'Invalid username or password.');
     }
   };
 
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in with your registered email or 10-digit mobile number."
+      subtitle="Sign in with your username and password."
       badge="Verified Member Access"
     >
       {infoMessage && (
@@ -103,21 +83,20 @@ export const LoginPage: React.FC = () => {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {/* Identifier Field */}
+        {/* Username Field */}
         <FormField
-          label="Email or 10-Digit Mobile Number"
-          htmlFor="identifier"
-          helperText="e.g. user@example.com or 9876543210"
-          error={errors.identifier?.message}
+          label="Username"
+          htmlFor="username"
+          error={errors.username?.message}
           required
         >
           <TextInput
-            id="identifier"
-            placeholder="user@example.com or 9876543210"
+            id="username"
+            placeholder="Enter your username"
             autoComplete="username"
-            leftIcon={<UserCheck className="w-4 h-4" />}
-            error={!!errors.identifier}
-            {...register('identifier')}
+            leftIcon={<UserIcon className="w-4 h-4" />}
+            error={!!errors.username}
+            {...register('username')}
           />
         </FormField>
 
@@ -137,26 +116,6 @@ export const LoginPage: React.FC = () => {
           />
         </FormField>
 
-        {/* Remember me & Forgot Password */}
-        <div className="flex items-center justify-between text-xs pt-1">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-slate-600">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 text-brand-600 rounded border-slate-300 focus:ring-brand-500"
-            />
-            <span>Remember identifier</span>
-          </label>
-
-          <Link
-            to="/forgot-password"
-            className="font-medium text-rose-900 hover:text-rose-950 hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
-
         {/* Submit Button */}
         <div className="pt-2">
           <PrimaryButton
@@ -164,18 +123,18 @@ export const LoginPage: React.FC = () => {
             isLoading={isSubmitting}
             icon={<LogIn className="w-4 h-4" />}
           >
-            Sign In to Siya Vastra
+            Sign In
           </PrimaryButton>
         </div>
 
-        {/* Register prompt */}
+        {/* Register prompt — "New user? Sign up here" */}
         <div className="text-center pt-3 text-sm text-slate-500">
-          New to Siya Vastra?{' '}
+          New user?{' '}
           <Link
             to="/register"
             className="font-semibold text-rose-900 hover:text-rose-950 hover:underline"
           >
-            Create an account
+            Sign up here
           </Link>
         </div>
       </form>

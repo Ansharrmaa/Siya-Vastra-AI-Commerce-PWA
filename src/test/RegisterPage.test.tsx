@@ -62,6 +62,8 @@ describe('RegisterPage Component', () => {
     const user = userEvent.setup();
     const mockUser = {
       id: 2,
+      username: 'johndoe',
+      role: 'CUSTOMER' as const,
       fullName: 'John Doe',
       email: 'john@example.com',
       mobileNumber: '9876543210',

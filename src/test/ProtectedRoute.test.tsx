@@ -46,6 +46,8 @@ describe('ProtectedRoute Component', () => {
   it('renders children when user is authenticated', async () => {
     vi.mocked(authService.getCurrentUser).mockResolvedValue({
       id: 1,
+      username: 'alice',
+      role: 'CUSTOMER' as const,
       fullName: 'Alice Bob',
       email: 'alice@example.com',
       mobileNumber: '9876543210',

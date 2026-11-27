@@ -92,11 +92,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 aria-haspopup="true"
               >
                 <div className="w-7 h-7 rounded-xl bg-[#881337] text-white flex items-center justify-center text-xs font-bold shadow-sm">
-                  {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}
+                  {user.username ? user.username.charAt(0).toUpperCase() : 'U'}
                 </div>
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="text-xs font-bold text-slate-800 leading-tight">
-                    {user.fullName}
+                    {user.username}
                   </span>
                   <span className="text-[10px] text-rose-800 font-medium leading-none">
                     Privé Member
@@ -121,7 +121,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       </span>
                     </div>
                     <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
-                      {user.fullName}
+                      {user.username}
                     </p>
                     <p className="text-xs text-slate-500 truncate">{user.email}</p>
                   </div>

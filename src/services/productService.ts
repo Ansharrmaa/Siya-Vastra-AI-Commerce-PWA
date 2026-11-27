@@ -19,8 +19,14 @@ export interface ProductDTO {
 }
 
 interface ApiListResponse<T> {
-  message: string;
-  data: T[];
+  message?: string;
+  data?: T[];
+}
+
+interface ProductCatalogApiResponse {
+  username?: string;
+  products?: ProductDTO[];
+  data?: ProductDTO[];
 }
 
 // ---- API calls ----
@@ -31,19 +37,22 @@ export const productService = {
    * Requires authentication (JWT cookie).
    */
   async getCategories(): Promise<CategoryDTO[]> {
-    const response = await apiClient.get<ApiListResponse<CategoryDTO>>('/categories');
-    return response.data;
+    const response = await apiClient.get<ApiListResponse<CategoryDTO>>('/api/categories');
+    return response.data || [];
   },
 
   /**
-   * Fetch all products, optionally filtered by category.
+   * Fetch all products, optionally filtered by category name or ID.
    * Requires authentication (JWT cookie).
    */
-  async getProducts(categoryId?: number): Promise<ProductDTO[]> {
-    const endpoint = categoryId
-      ? `/products?categoryId=${categoryId}`
-      : '/products';
-    const response = await apiClient.get<ApiListResponse<ProductDTO>>(endpoint);
-    return response.data;
+  async getProducts(category?: string | number): Promise<ProductDTO[]> {
+    let endpoint = '/api/products';
+    if (typeof category === 'number') {
+      endpoint = `/api/products?categoryId=${category}`;
+    } else if (typeof category === 'string' && category.trim() !== '') {
+      endpoint = `/api/products?category=${encodeURIComponent(category.trim())}`;
+    }
+    const response = await apiClient.get<ProductCatalogApiResponse>(endpoint);
+    return response.products || response.data || [];
   },
 };

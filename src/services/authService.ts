@@ -12,35 +12,48 @@ import {
 } from '@/types/auth';
 
 export const authService = {
-  async register(data: RegisterRequest): Promise<User> {
-    return apiClient.post<User>('/auth/register', data);
+  /**
+   * User registration API: POST /api/users/register
+   */
+  async register(data: Pick<RegisterRequest, 'username' | 'email' | 'password'>): Promise<User> {
+    return apiClient.post<User>('/api/users/register', data);
   },
 
-  async login(data: LoginRequest): Promise<User> {
-    return apiClient.post<User>('/auth/login', data);
+  /**
+   * User login API: POST /api/auth/login
+   */
+  async login(data: Pick<LoginRequest, 'username' | 'password'>): Promise<User> {
+    return apiClient.post<User>('/api/auth/login', data);
   },
 
+  /**
+   * Current user profile: GET /api/users/me
+   */
   async getCurrentUser(): Promise<User> {
-    return apiClient.get<User>('/auth/me');
+    return apiClient.get<User>('/api/users/me');
   },
 
+  /**
+   * Logout API: POST /api/auth/logout
+   */
   async logout(): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/auth/logout');
+    return apiClient.post<ApiMessageResponse>('/api/auth/logout');
   },
 
+  // Legacy endpoints for password recovery
   async forgotPassword(data: ForgotPasswordRequest): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/auth/forgot-password', data);
+    return apiClient.post<ApiMessageResponse>('/api/v1/auth/forgot-password', data);
   },
 
   async verifyResetOtp(data: VerifyOtpRequest): Promise<VerifyOtpResponse> {
-    return apiClient.post<VerifyOtpResponse>('/auth/verify-reset-otp', data);
+    return apiClient.post<VerifyOtpResponse>('/api/v1/auth/verify-reset-otp', data);
   },
 
   async resetPassword(data: ResetPasswordRequest): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/auth/reset-password', data);
+    return apiClient.post<ApiMessageResponse>('/api/v1/auth/reset-password', data);
   },
 
   async changePassword(data: ChangePasswordRequest): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/auth/change-password', data);
+    return apiClient.post<ApiMessageResponse>('/api/v1/auth/change-password', data);
   },
 };
