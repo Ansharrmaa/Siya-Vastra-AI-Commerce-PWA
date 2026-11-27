@@ -65,4 +65,9 @@ export interface ApiError {
   message: string;
   path?: string;
   fieldErrors?: Record<string, string>;
+  errorCode?: string;
+  retryable?: boolean;
+  suggestedAction?: string;
+  orderNumber?: string;
+  remainingRetries?: number;
 }

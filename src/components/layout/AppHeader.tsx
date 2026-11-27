@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   KeyRound,
   Sparkles,
+  Package,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -131,6 +132,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
                   {/* Links */}
                   <div className="py-1">
+                    <Link
+                      to="/orders"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                    >
+                      <Package className="w-4 h-4 text-slate-500" />
+                      <span>My Orders</span>
+                    </Link>
+
                     <Link
                       to="/dashboard"
                       onClick={() => setDropdownOpen(false)}

@@ -8,6 +8,9 @@ import { VerifyOtpPage } from '@/pages/VerifyOtp/VerifyOtpPage';
 import { ResetPasswordPage } from '@/pages/ResetPassword/ResetPasswordPage';
 import { HomePage } from '@/pages/Home/HomePage';
 import { CartPage } from '@/pages/Cart/CartPage';
+import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
+import { OrderConfirmationPage } from '@/pages/Orders/OrderConfirmationPage';
+import { OrdersPage } from '@/pages/Orders/OrdersPage';
 
 // Placeholder Admin Dashboard (will be expanded later)
 const AdminDashboardPage: React.FC = () => (
@@ -26,8 +29,11 @@ export const AppRoutes: React.FC = () => {
       <Route path="/" element={<HomePage />} />
       <Route path="/customerhome" element={<Navigate to="/" replace />} />
 
-      {/* Cart Page */}
+      {/* Cart & Checkout Pages */}
       <Route path="/cart" element={<CartPage />} />
+      <Route path="/checkout" element={<CheckoutPage />} />
+      <Route path="/orders" element={<OrdersPage />} />
+      <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
 
       {/* Admin Dashboard */}
       <Route path="/admin" element={<AdminDashboardPage />} />

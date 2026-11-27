@@ -345,16 +345,13 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 {/* Checkout Button */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    alert('Order checkout and payment gateway integration will be launched in the next milestone!')
-                  }
+                <Link
+                  to="/checkout"
                   className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <Lock className="w-4 h-4 text-amber-200" />
                   <span>Proceed to Checkout</span>
-                </button>
+                </Link>
 
                 {/* Trust Badges */}
                 <div className="pt-4 border-t border-rose-100/70 space-y-2.5 text-xs text-slate-500">

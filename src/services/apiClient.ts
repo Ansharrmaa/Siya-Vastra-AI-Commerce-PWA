@@ -128,6 +128,11 @@ class ApiClient {
         message: errorData.message || 'An unexpected error occurred. Please try again.',
         fieldErrors: errorData.fieldErrors,
         path: errorData.path,
+        errorCode: errorData.errorCode,
+        retryable: errorData.retryable,
+        suggestedAction: errorData.suggestedAction,
+        orderNumber: errorData.orderNumber,
+        remainingRetries: errorData.remainingRetries,
       };
 
       throw apiError;

@@ -1,0 +1,720 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ShieldCheck,
+  Lock,
+  MapPin,
+  CreditCard,
+  Truck,
+  AlertTriangle,
+  RefreshCw,
+  CheckCircle2,
+  Sparkles,
+} from 'lucide-react';
+import { AppHeader } from '@/components/layout/AppHeader';
+import { cartService } from '@/services/cartService';
+import { paymentService } from '@/services/paymentService';
+import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
+import { CartDTO } from '@/types/cart';
+import { ApiError } from '@/types/auth';
+import {
+  OrderDTO,
+  PaymentInitiationResponse,
+  PaymentProvider,
+  PaymentProviderInfo,
+  ShippingAddressRequest,
+} from '@/types/payment';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+      on: (event: string, callback: (resp: Record<string, unknown>) => void) => void;
+    };
+    Cashfree?: (config: { mode: string }) => {
+      checkout: (options: { paymentSessionId: string; redirectTarget?: string }) => Promise<{
+        error?: { message?: string };
+        redirect?: boolean;
+        paymentDetails?: { paymentMessage?: string };
+      }>;
+    };
+  }
+}
+
+export const CheckoutPage: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  const { refreshCartCount } = useCart();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const retryOrderNumberParam = searchParams.get('retryOrder');
+
+  const [cart, setCart] = useState<CartDTO | null>(null);
+  const [retryOrder, setRetryOrder] = useState<OrderDTO | null>(null);
+  const [providers, setProviders] = useState<PaymentProviderInfo[]>([]);
+  const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>('RAZORPAY');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const [activeOrderNumber, setActiveOrderNumber] = useState<string | null>(retryOrderNumberParam);
+  const [paymentError, setPaymentError] = useState<{
+    message: string;
+    code?: string;
+    retryable?: boolean;
+    remainingRetries?: number;
+  } | null>(null);
+
+  const [address, setAddress] = useState<ShippingAddressRequest>({
+    fullName: user?.fullName || '',
+    phone: user?.mobileNumber || '',
+    addressLine1: '',
+    addressLine2: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'India',
+  });
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    const loadData = async () => {
+      try {
+        setIsLoading(true);
+        const [providerList, cartData] = await Promise.all([
+          paymentService.getProviders(),
+          cartService.getCart(),
+        ]);
+        setProviders(providerList);
+        setCart(cartData);
+
+        // Select first configured provider or default to COD if gateways aren't configured yet
+        const firstReady = providerList.find((p) => p.configured) || providerList[0];
+        if (firstReady) {
+          setSelectedProvider(firstReady.provider);
+        }
+
+        if (retryOrderNumberParam) {
+          const existingOrder = await paymentService.getOrder(retryOrderNumberParam);
+          setRetryOrder(existingOrder);
+          setActiveOrderNumber(existingOrder.orderNumber);
+          setAddress({
+            fullName: existingOrder.shippingName,
+            phone: existingOrder.shippingPhone,
+            addressLine1: existingOrder.addressLine1,
+            addressLine2: existingOrder.addressLine2 || '',
+            city: existingOrder.city,
+            state: existingOrder.state,
+            postalCode: existingOrder.postalCode,
+            country: existingOrder.country,
+          });
+        }
+      } catch (err) {
+        const apiErr = err as ApiError;
+        setPaymentError({ message: apiErr.message || 'Failed to load checkout details', retryable: true });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+  }, [isAuthenticated, navigate, retryOrderNumberParam]);
+
+  const validateAddress = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!address.fullName.trim()) errors.fullName = 'Full name is required';
+    if (!/^[0-9+\-\s]{10,15}$/.test(address.phone.trim())) {
+      errors.phone = 'Enter a valid 10 to 15 digit phone number';
+    }
+    if (!address.addressLine1.trim()) errors.addressLine1 = 'Street address is required';
+    if (!address.city.trim()) errors.city = 'City is required';
+    if (!address.state.trim()) errors.state = 'State is required';
+    if (!/^[0-9A-Za-z\-\s]{4,12}$/.test(address.postalCode.trim())) {
+      errors.postalCode = 'Enter a valid PIN / postal code';
+    }
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const generateIdempotencyKey = () =>
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  const handlePlaceOrRetryPayment = async (isRetry = false) => {
+    setPaymentError(null);
+    if (!activeOrderNumber && !validateAddress()) {
+      return;
+    }
+
+    setIsProcessing(true);
+    const idempotencyKey = generateIdempotencyKey();
+    const returnUrl = `${window.location.origin}/orders`;
+
+    try {
+      let initRes: PaymentInitiationResponse;
+      if (isRetry || activeOrderNumber) {
+        initRes = await paymentService.retryPayment({
+          orderNumber: activeOrderNumber!,
+          provider: selectedProvider,
+          idempotencyKey,
+          returnUrl,
+        });
+      } else {
+        initRes = await paymentService.initiatePayment({
+          provider: selectedProvider,
+          idempotencyKey,
+          shippingAddress: address,
+          returnUrl,
+        });
+        setActiveOrderNumber(initRes.orderNumber);
+      }
+
+      if (initRes.instantConfirmed) {
+        await refreshCartCount();
+        navigate(`/order-confirmation/${initRes.orderNumber}`);
+        return;
+      }
+
+      if (initRes.provider === 'RAZORPAY') {
+        await launchRazorpay(initRes);
+      } else if (initRes.provider === 'CASHFREE') {
+        await launchCashfree(initRes);
+      }
+    } catch (err) {
+      const apiErr = err as ApiError;
+      if (apiErr.fieldErrors) {
+        const mapped: Record<string, string> = {};
+        Object.entries(apiErr.fieldErrors).forEach(([k, v]) => {
+          const shortKey = k.replace(/^shippingAddress\./, '');
+          mapped[shortKey] = v;
+        });
+        setFieldErrors(mapped);
+      }
+      if (apiErr.orderNumber) {
+        setActiveOrderNumber(apiErr.orderNumber);
+      }
+      setPaymentError({
+        message: apiErr.message || 'Unable to process payment. Your cart is safe.',
+        code: apiErr.errorCode,
+        retryable: apiErr.retryable ?? true,
+        remainingRetries: apiErr.remainingRetries,
+      });
+      setIsProcessing(false);
+    }
+  };
+
+  const launchRazorpay = async (initRes: PaymentInitiationResponse) => {
+    if (!window.Razorpay) {
+      await paymentService.recordFailure({
+        orderNumber: initRes.orderNumber,
+        providerOrderId: initRes.providerOrderId,
+        reason: 'Razorpay Checkout SDK failed to load',
+      });
+      setPaymentError({
+        message: 'Razorpay Checkout script could not be loaded. Check your connection or switch to Cashfree / COD.',
+        retryable: true,
+      });
+      setIsProcessing(false);
+      return;
+    }
+
+    const rzp = new window.Razorpay({
+      key: initRes.publicKey,
+      amount: Math.round(Number(initRes.amount) * 100),
+      currency: initRes.currency,
+      name: 'Siya Vastra Couture',
+      description: `Order ${initRes.orderNumber}`,
+      order_id: initRes.providerOrderId,
+      prefill: {
+        name: address.fullName,
+        email: user?.email || '',
+        contact: address.phone,
+      },
+      theme: { color: '#881337' },
+      handler: async (resp: Record<string, string>) => {
+        try {
+          await paymentService.verifyPayment({
+            orderNumber: initRes.orderNumber,
+            provider: 'RAZORPAY',
+            providerOrderId: resp.razorpay_order_id || initRes.providerOrderId,
+            providerPaymentId: resp.razorpay_payment_id,
+            providerSignature: resp.razorpay_signature,
+          });
+          await refreshCartCount();
+          navigate(`/order-confirmation/${initRes.orderNumber}`);
+        } catch (err) {
+          const apiErr = err as ApiError;
+          setPaymentError({
+            message: apiErr.message || 'Payment verification failed. Your cart remains intact.',
+            code: apiErr.errorCode,
+            retryable: apiErr.retryable ?? true,
+            remainingRetries: apiErr.remainingRetries,
+          });
+          setIsProcessing(false);
+        }
+      },
+      modal: {
+        ondismiss: async () => {
+          await paymentService.recordFailure({
+            orderNumber: initRes.orderNumber,
+            providerOrderId: initRes.providerOrderId,
+            reason: 'Customer dismissed Razorpay payment modal',
+          }).catch(() => {});
+          setPaymentError({
+            message: 'Payment was cancelled before completion. Your items are still safe in your bag — retry or pick another method.',
+            code: 'PAYMENT_CANCELLED',
+            retryable: true,
+          });
+          setIsProcessing(false);
+        },
+      },
+    });
+
+    rzp.on('payment.failed', async (resp: Record<string, unknown>) => {
+      const errObj = (resp.error || {}) as Record<string, string>;
+      const reason = errObj.description || 'Razorpay payment failed';
+      await paymentService.recordFailure({
+        orderNumber: initRes.orderNumber,
+        providerOrderId: initRes.providerOrderId,
+        reason,
+      }).catch(() => {});
+      setPaymentError({
+        message: `${reason}. You can retry immediately or switch to Cashfree / Cash on Delivery.`,
+        code: 'PAYMENT_DECLINED',
+        retryable: true,
+      });
+      setIsProcessing(false);
+    });
+
+    rzp.open();
+  };
+
+  const launchCashfree = async (initRes: PaymentInitiationResponse) => {
+    if (!window.Cashfree || !initRes.paymentSessionId) {
+      await paymentService.recordFailure({
+        orderNumber: initRes.orderNumber,
+        providerOrderId: initRes.providerOrderId,
+        reason: 'Cashfree JS SDK or payment_session_id unavailable',
+      }).catch(() => {});
+      setPaymentError({
+        message: 'Cashfree checkout could not be initialized. Please retry or select Razorpay / COD.',
+        retryable: true,
+      });
+      setIsProcessing(false);
+      return;
+    }
+
+    try {
+      const cashfree = window.Cashfree({
+        mode: initRes.mode === 'sandbox' ? 'sandbox' : 'production',
+      });
+      const result = await cashfree.checkout({
+        paymentSessionId: initRes.paymentSessionId,
+        redirectTarget: '_modal',
+      });
+
+      if (result.error) {
+        const msg = result.error.message || 'Cashfree payment failed or was cancelled';
+        await paymentService.recordFailure({
+          orderNumber: initRes.orderNumber,
+          providerOrderId: initRes.providerOrderId,
+          reason: msg,
+        }).catch(() => {});
+        setPaymentError({
+          message: `${msg}. Your bag is intact — you may retry or choose another provider.`,
+          code: 'PAYMENT_DECLINED',
+          retryable: true,
+        });
+        setIsProcessing(false);
+        return;
+      }
+
+      if (result.paymentDetails) {
+        await paymentService.verifyPayment({
+          orderNumber: initRes.orderNumber,
+          provider: 'CASHFREE',
+          providerOrderId: initRes.providerOrderId,
+        });
+        await refreshCartCount();
+        navigate(`/order-confirmation/${initRes.orderNumber}`);
+      } else {
+        setIsProcessing(false);
+      }
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setPaymentError({
+        message: apiErr.message || 'Cashfree verification failed. Your cart remains intact.',
+        code: apiErr.errorCode,
+        retryable: apiErr.retryable ?? true,
+        remainingRetries: apiErr.remainingRetries,
+      });
+      setIsProcessing(false);
+    }
+  };
+
+  const summaryItems = retryOrder ? retryOrder.items : cart?.items || [];
+  const subtotal = retryOrder ? retryOrder.subtotal : cart?.summary.subtotal || 0;
+  const shippingFee = retryOrder ? retryOrder.shippingFee : cart?.summary.shipping || 0;
+  const totalAmount = retryOrder ? retryOrder.totalAmount : cart?.summary.total || 0;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#faf8f6]">
+      <AppHeader />
+
+      <main className="flex-1 py-8 sm:py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+        <div className="mb-8">
+          <Link
+            to="/cart"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-rose-900 hover:text-rose-950 transition-colors mb-2"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to Shopping Bag</span>
+          </Link>
+          <h1 className="text-3xl sm:text-4xl font-serif font-extrabold text-slate-900">
+            Secure <span className="text-[#881337]">Checkout</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            All totals are verified on our servers. Failed payments never clear your bag.
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="lg:col-span-8 h-96 rounded-3xl bg-white border border-rose-100 animate-pulse" />
+            <div className="lg:col-span-4 h-80 rounded-3xl bg-white border border-rose-100 animate-pulse" />
+          </div>
+        ) : summaryItems.length === 0 ? (
+          <div className="bg-white rounded-3xl border border-rose-100 p-12 text-center shadow-sm">
+            <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">Your bag is empty</h2>
+            <p className="text-sm text-slate-500 mb-6">Add pieces to your bag before checking out.</p>
+            <Link
+              to="/customerhome"
+              className="btn-maroon-solid px-6 py-3 rounded-2xl text-sm font-semibold inline-flex items-center gap-2"
+            >
+              Browse Collection
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Left 8 columns: Shipping Address & Payment Method */}
+            <div className="lg:col-span-8 space-y-6">
+              {/* Payment Error + Retry Recovery Banner */}
+              {paymentError && (
+                <div className="p-5 rounded-3xl bg-red-50 border border-red-200 text-red-900 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-red-700 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold">
+                          Payment Attempt Incomplete {paymentError.code ? `(${paymentError.code})` : ''}
+                        </h3>
+                        {paymentError.remainingRetries !== undefined && (
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800">
+                            {paymentError.remainingRetries} retries left
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-red-800 mt-1">{paymentError.message}</p>
+                    </div>
+                  </div>
+                  {paymentError.retryable && activeOrderNumber && (
+                    <div className="flex flex-wrap items-center gap-3 pl-8">
+                      <button
+                        type="button"
+                        disabled={isProcessing}
+                        onClick={() => handlePlaceOrRetryPayment(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-800 text-white text-xs font-semibold hover:bg-red-900 transition-colors cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Retry {selectedProvider} Now</span>
+                      </button>
+                      <span className="text-[11px] text-red-700">
+                        Or pick another provider below and click Pay again.
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 1. Shipping Address Card */}
+              <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 space-y-5">
+                <div className="flex items-center justify-between border-b border-rose-100 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
+                      <MapPin className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-serif font-bold text-slate-900">Delivery Address</h2>
+                      <p className="text-[11px] text-slate-500">White-glove insured dispatch destination</p>
+                    </div>
+                  </div>
+                  {activeOrderNumber && (
+                    <span className="text-[11px] font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                      Order {activeOrderNumber} Created
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.fullName}
+                      onChange={(e) => setAddress({ ...address, fullName: e.target.value })}
+                      placeholder="e.g. Ananya Sharma"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.fullName && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.fullName}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                    <input
+                      type="tel"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.phone}
+                      onChange={(e) => setAddress({ ...address, phone: e.target.value })}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.phone && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.phone}</p>}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Address Line 1 *</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.addressLine1}
+                      onChange={(e) => setAddress({ ...address, addressLine1: e.target.value })}
+                      placeholder="House / Flat No., Building Name, Street"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.addressLine1 && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.addressLine1}</p>}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Address Line 2 (Optional)</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.addressLine2 || ''}
+                      onChange={(e) => setAddress({ ...address, addressLine2: e.target.value })}
+                      placeholder="Landmark, Locality"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">City *</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.city}
+                      onChange={(e) => setAddress({ ...address, city: e.target.value })}
+                      placeholder="City"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.city && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.city}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">State *</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.state}
+                      onChange={(e) => setAddress({ ...address, state: e.target.value })}
+                      placeholder="State"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.state && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.state}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">PIN / Postal Code *</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.postalCode}
+                      onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
+                      placeholder="6-digit PIN"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                    {fieldErrors.postalCode && <p className="text-[11px] text-red-600 mt-1">{fieldErrors.postalCode}</p>}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Country</label>
+                    <input
+                      type="text"
+                      disabled={Boolean(activeOrderNumber)}
+                      value={address.country}
+                      onChange={(e) => setAddress({ ...address, country: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] disabled:bg-slate-50"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Payment Provider Selection */}
+              <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 space-y-4">
+                <div className="flex items-center gap-2.5 border-b border-rose-100 pb-3">
+                  <div className="w-9 h-9 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
+                    <CreditCard className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-serif font-bold text-slate-900">Payment Method</h2>
+                    <p className="text-[11px] text-slate-500">Choose your preferred payment gateway</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {providers.map((p) => {
+                    const isSelected = selectedProvider === p.provider;
+                    return (
+                      <label
+                        key={p.provider}
+                        className={`flex items-start justify-between gap-4 p-4 rounded-2xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'border-[#881337] bg-rose-50/40 ring-1 ring-[#881337]'
+                            : 'border-slate-200 hover:border-rose-300 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <input
+                            type="radio"
+                            name="paymentProvider"
+                            value={p.provider}
+                            checked={isSelected}
+                            onChange={() => setSelectedProvider(p.provider)}
+                            className="mt-1 accent-[#881337]"
+                          />
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-sm text-slate-900">{p.displayName}</span>
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                                {p.badge}
+                              </span>
+                              {!p.configured && (
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                  API Keys Needed in .env
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">{p.description}</p>
+                          </div>
+                        </div>
+                        {isSelected && <CheckCircle2 className="w-5 h-5 text-[#881337] flex-shrink-0" />}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Right 4 columns: Order Summary & Pay Action */}
+            <div className="lg:col-span-4 sticky top-28">
+              <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 space-y-5">
+                <h2 className="text-xl font-serif font-bold text-slate-900 pb-3 border-b border-rose-100">
+                  Order Summary
+                </h2>
+
+                <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
+                  {summaryItems.map((item) => {
+                    const title = 'productName' in item ? item.productName : item.name;
+                    return (
+                      <div key={item.productId} className="flex justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800 truncate">{title}</p>
+                          <p className="text-slate-400">Qty: {item.quantity}</p>
+                        </div>
+                        <span className="font-bold text-slate-900 flex-shrink-0">
+                          ₹{Number(item.itemTotal).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-3 border-t border-rose-100 space-y-2.5 text-sm">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-slate-900">
+                      ₹{Number(subtotal).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>White-Glove Shipping</span>
+                    <span className="font-semibold text-slate-900">
+                      {Number(shippingFee) === 0 ? (
+                        <span className="text-emerald-700 font-bold text-xs uppercase">FREE</span>
+                      ) : (
+                        `₹${Number(shippingFee).toLocaleString('en-IN')}`
+                      )}
+                    </span>
+                  </div>
+                  <div className="pt-3 border-t border-rose-100 flex justify-between items-baseline">
+                    <span className="text-base font-bold font-serif text-slate-900">Grand Total</span>
+                    <span className="text-2xl font-bold font-serif text-[#881337]">
+                      ₹{Number(totalAmount).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={() => handlePlaceOrRetryPayment(Boolean(activeOrderNumber))}
+                  className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
+                >
+                  {isProcessing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin text-amber-200" />
+                      <span>Processing Secure Payment...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4 text-amber-200" />
+                      <span>
+                        {selectedProvider === 'COD'
+                          ? 'Place Cash on Delivery Order'
+                          : activeOrderNumber
+                          ? `Retry with ${selectedProvider}`
+                          : `Pay ₹${Number(totalAmount).toLocaleString('en-IN')}`}
+                      </span>
+                    </>
+                  )}
+                </button>
+
+                <div className="pt-3 border-t border-rose-100/70 space-y-2 text-[11px] text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    <span>256-bit Encrypted Signature Verification</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-rose-800 flex-shrink-0" />
+                    <span>Cart stays safe if online payment fails</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                    <span>Automatic retry & reconciliation protection</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
