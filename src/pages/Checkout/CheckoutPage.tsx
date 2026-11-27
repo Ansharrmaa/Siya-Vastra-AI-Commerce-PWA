@@ -58,6 +58,8 @@ export const CheckoutPage: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [activeOrderNumber, setActiveOrderNumber] = useState<string | null>(retryOrderNumberParam);
+  const [razorpayTestSession, setRazorpayTestSession] = useState<PaymentInitiationResponse | null>(null);
+  const [testPaymentMethod, setTestPaymentMethod] = useState<'UPI' | 'CARD' | 'NETBANKING'>('UPI');
   const [paymentError, setPaymentError] = useState<{
     message: string;
     code?: string;
@@ -211,6 +213,12 @@ export const CheckoutPage: React.FC = () => {
   };
 
   const launchRazorpay = async (initRes: PaymentInitiationResponse) => {
+    // Built-in Razorpay Test API simulator modal (when merchant API keys are not set in .env)
+    if (initRes.mode === 'test-simulated') {
+      setRazorpayTestSession(initRes);
+      return;
+    }
+
     if (!window.Razorpay) {
       await paymentService.recordFailure({
         orderNumber: initRes.orderNumber,
@@ -294,6 +302,56 @@ export const CheckoutPage: React.FC = () => {
     });
 
     rzp.open();
+  };
+
+  const handleRazorpayTestSuccess = async () => {
+    if (!razorpayTestSession) return;
+    const session = razorpayTestSession;
+    setRazorpayTestSession(null);
+    setIsProcessing(true);
+    try {
+      const testPayId = `pay_test_${Math.random().toString(36).substring(2, 12)}`;
+      await paymentService.verifyPayment({
+        orderNumber: session.orderNumber,
+        provider: 'RAZORPAY',
+        providerOrderId: session.providerOrderId,
+        providerPaymentId: testPayId,
+        providerSignature: session.paymentSessionId || '',
+      });
+      await refreshCartCount();
+      navigate('/orders');
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setPaymentError({
+        message: apiErr.message || 'Razorpay Test verification failed. Your cart remains intact.',
+        code: apiErr.errorCode,
+        retryable: apiErr.retryable ?? true,
+        remainingRetries: apiErr.remainingRetries,
+      });
+      setIsProcessing(false);
+    }
+  };
+
+  const handleRazorpayTestFailure = async (cancelled = false) => {
+    if (!razorpayTestSession) return;
+    const session = razorpayTestSession;
+    setRazorpayTestSession(null);
+    const reason = cancelled
+      ? 'Customer dismissed Razorpay Test Checkout'
+      : `Simulated ${testPaymentMethod} bank decline in Razorpay Test Mode`;
+    await paymentService
+      .recordFailure({
+        orderNumber: session.orderNumber,
+        providerOrderId: session.providerOrderId,
+        reason,
+      })
+      .catch(() => {});
+    setPaymentError({
+      message: `${reason}. Your bag is intact — retry or switch payment method.`,
+      code: cancelled ? 'PAYMENT_CANCELLED' : 'PAYMENT_DECLINED',
+      retryable: true,
+    });
+    setIsProcessing(false);
   };
 
   const launchCashfree = async (initRes: PaymentInitiationResponse) => {
@@ -715,6 +773,98 @@ export const CheckoutPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Built-in Razorpay Test Checkout Modal */}
+      {razorpayTestSession && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-rose-200">
+            {/* Razorpay Test Header */}
+            <div className="bg-[#072654] text-white px-6 py-5 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold tracking-wide">Razorpay</span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-400 text-slate-950">
+                    Test Mode
+                  </span>
+                </div>
+                <p className="text-xs text-blue-200 mt-0.5">
+                  Siya Vastra Couture • {razorpayTestSession.orderNumber}
+                </p>
+              </div>
+              <div className="text-right">
+                <span className="block text-[10px] text-blue-200 uppercase">Amount</span>
+                <span className="text-lg font-extrabold">
+                  ₹{Number(razorpayTestSession.amount).toLocaleString('en-IN')}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="text-xs text-slate-500 bg-blue-50/60 border border-blue-100 rounded-xl p-3">
+                Test Order ID: <strong className="text-slate-800">{razorpayTestSession.providerOrderId}</strong>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  Select Test Payment Instrument
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['UPI', 'CARD', 'NETBANKING'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setTestPaymentMethod(m)}
+                      className={`py-2.5 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        testPaymentMethod === m
+                          ? 'border-[#072654] bg-blue-50 text-[#072654]'
+                          : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500 pt-1">
+                  {testPaymentMethod === 'UPI' && 'Test VPA: success@razorpay'}
+                  {testPaymentMethod === 'CARD' && 'Test Visa: 4111 •••• •••• 1111 (CVV 123)'}
+                  {testPaymentMethod === 'NETBANKING' && 'Test Bank: HDFC Retail Sandbox'}
+                </p>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={handleRazorpayTestSuccess}
+                  className="w-full py-3.5 rounded-xl bg-[#072654] hover:bg-[#0b3575] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
+                >
+                  Pay ₹{Number(razorpayTestSession.amount).toLocaleString('en-IN')} (Simulate Success)
+                </button>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => handleRazorpayTestFailure(false)}
+                    className="py-2.5 rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 text-xs font-bold cursor-pointer"
+                  >
+                    Simulate Decline
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRazorpayTestFailure(true)}
+                    className="py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 text-xs font-bold cursor-pointer"
+                  >
+                    Cancel Payment
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
