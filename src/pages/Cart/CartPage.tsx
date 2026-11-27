@@ -14,7 +14,10 @@ import {
   Lock,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { LiveLocationControl } from '@/components/common/LiveLocationControl';
 import { cartService } from '@/services/cartService';
+import { productService, ProductDTO } from '@/services/productService';
+import { LiveDeliveryLocation, locationService } from '@/services/locationService';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { CartDTO } from '@/types/cart';
@@ -24,11 +27,16 @@ export const CartPage: React.FC = () => {
   const { refreshCartCount } = useCart();
 
   const [cart, setCart] = useState<CartDTO | null>(null);
+  const [suggestedSarees, setSuggestedSarees] = useState<ProductDTO[]>([]);
+  const [liveLocation, setLiveLocation] = useState<LiveDeliveryLocation | null>(() =>
+    locationService.getSavedLocation()
+  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [addingSuggestedId, setAddingSuggestedId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Load cart on page mount
+  // Load cart and curated unique sarees on page mount
   const loadCart = async () => {
     if (!isAuthenticated) {
       setIsLoading(false);
@@ -37,8 +45,17 @@ export const CartPage: React.FC = () => {
 
     try {
       setErrorMessage(null);
-      const data = await cartService.getCart();
-      setCart(data);
+      const [cartData, catalogProducts] = await Promise.all([
+        cartService.getCart(),
+        productService.getProducts().catch(() => [] as ProductDTO[]),
+      ]);
+      setCart(cartData);
+      const richSarees = catalogProducts.filter((p) =>
+        /saree|banarasi|patola|paithani|muga|gadwal|kanchipuram|kanjeevaram|drape/i.test(
+          `${p.name} ${p.categoryName}`
+        )
+      );
+      setSuggestedSarees(richSarees.length > 0 ? richSarees : catalogProducts.slice(0, 6));
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMessage(error.message || 'Unable to load cart. Please try again.');
@@ -66,6 +83,22 @@ export const CartPage: React.FC = () => {
       setErrorMessage(error.message || 'Failed to update quantity');
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  // Add curated saree directly from cart recommendations
+  const handleQuickAddSaree = async (productId: number) => {
+    setAddingSuggestedId(productId);
+    setErrorMessage(null);
+    try {
+      const updatedCart = await cartService.addToCart(productId, 1);
+      setCart(updatedCart);
+      await refreshCartCount();
+    } catch (err: unknown) {
+      const error = err as { message?: string };
+      setErrorMessage(error.message || 'Unable to add saree to bag.');
+    } finally {
+      setAddingSuggestedId(null);
     }
   };
 
@@ -345,6 +378,14 @@ export const CartPage: React.FC = () => {
                 </div>
 
                 {/* Checkout Button */}
+                <div className="pt-2 border-t border-rose-100/70">
+                  <LiveLocationControl
+                    compact
+                    location={liveLocation}
+                    onLocationChange={setLiveLocation}
+                  />
+                </div>
+
                 <Link
                   to="/checkout"
                   className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
@@ -367,6 +408,86 @@ export const CartPage: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Curated Unique Rich Sarees Shelf (always available for authenticated users) */}
+        {!isLoading && isAuthenticated && suggestedSarees.length > 0 && (
+          <section className="mt-12 pt-8 border-t border-rose-200/60">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-widest uppercase text-[#881337]">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Curated Heirloom Weaves
+                </span>
+                <h2 className="text-2xl font-serif font-bold text-slate-900 mt-0.5">
+                  Add More Unique Rich Sarees to Your Bag
+                </h2>
+              </div>
+              <Link
+                to="/customerhome"
+                className="text-xs font-semibold text-[#881337] hover:underline inline-flex items-center gap-1"
+              >
+                <span>Explore Full Catalog</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {suggestedSarees.map((saree) => {
+                const existingItem = cart?.items.find((i) => i.productId === saree.id);
+                const qtyInCart = existingItem?.quantity || 0;
+                const isAdding = addingSuggestedId === saree.id;
+                const imageUrl =
+                  saree.imageUrls && saree.imageUrls.length > 0
+                    ? saree.imageUrls[0]
+                    : '/images/sarees/banarasi-emerald.jpg';
+
+                return (
+                  <div
+                    key={saree.id}
+                    className="bg-white rounded-3xl border border-rose-100 p-4 shadow-sm hover:shadow-md transition-all flex gap-4 items-center"
+                  >
+                    <div className="w-20 h-24 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 border border-rose-100">
+                      <img
+                        src={imageUrl}
+                        alt={saree.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-50 text-[#881337] border border-rose-200/70">
+                        {saree.categoryName}
+                      </span>
+                      <h3 className="font-serif font-bold text-slate-900 text-xs sm:text-sm line-clamp-2 leading-snug">
+                        {saree.name}
+                      </h3>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-sm font-bold font-serif text-[#881337]">
+                          ₹{Number(saree.price).toLocaleString('en-IN')}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isAdding || qtyInCart >= saree.stock || saree.stock <= 0}
+                          onClick={() => handleQuickAddSaree(saree.id)}
+                          className="btn-maroon-solid inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold shadow-sm disabled:opacity-50 cursor-pointer"
+                        >
+                          {isAdding ? (
+                            <RefreshCw className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Plus className="w-3 h-3" />
+                          )}
+                          <span>
+                            {qtyInCart > 0 ? `Add Another (${qtyInCart})` : 'Add to Bag'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
       </main>
 

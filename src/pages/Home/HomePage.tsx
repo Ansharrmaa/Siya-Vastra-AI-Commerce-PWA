@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Check,
   AlertCircle,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useAuth } from '@/context/AuthContext';
@@ -85,11 +87,51 @@ const FALLBACK_PRODUCTS: ProductDTO[] = [
       'https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=800&q=80',
     ],
   },
+  {
+    id: 5,
+    name: 'Royal Emerald Banarasi Katan Silk Saree',
+    description: 'Pure mulberry Katan silk in jewel emerald handwoven in Varanasi with antique gold kadwa zari floral jaal.',
+    price: 34999.0,
+    stock: 15,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: ['/images/sarees/banarasi-emerald.jpg'],
+  },
+  {
+    id: 6,
+    name: 'Patan Patola Crimson Navratna Double Ikat Saree',
+    description: 'Rare museum-grade double-ikat Patola saree from Gujarat in ruby crimson and saffron gold geometric motifs.',
+    price: 58999.0,
+    stock: 10,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: ['/images/sarees/patola-ruby.jpg'],
+  },
+  {
+    id: 7,
+    name: 'Maharani Paithani Peacock Pallu Silk Saree',
+    description: 'Handloom Yeola Paithani in royal violet and magenta silk with luminous gold zari dancing peacock pallu.',
+    price: 42499.0,
+    stock: 12,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: ['/images/sarees/paithani-peacock.jpg'],
+  },
+  {
+    id: 8,
+    name: 'Assamese Muga Golden Tissue Heritage Saree',
+    description: 'Authentic GI-tagged Assamese Muga gold silk with natural champagne lustre and maroon kingkhap temple borders.',
+    price: 36499.0,
+    stock: 14,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: ['/images/sarees/muga-gold.jpg'],
+  },
 ];
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const { addToCart: addToCartContext } = useCart();
+  const { addToCart: addToCartContext, itemQuantities, updateCartQuantity } = useCart();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
@@ -173,13 +215,38 @@ export const HomePage: React.FC = () => {
 
     setAddingProductId(product.id);
     try {
-      await addToCartContext(product.id);
+      await addToCartContext(product.id, 1);
       setCartToast({ message: `"${product.name}" added to cart!`, type: 'success' });
       setTimeout(() => setCartToast(null), 3000);
     } catch (err: unknown) {
       const error = err as { message?: string };
       setCartToast({ message: error.message || 'Failed to add item to cart', type: 'error' });
       setTimeout(() => setCartToast(null), 4000);
+    } finally {
+      setAddingProductId(null);
+    }
+  };
+
+  const handleStepCartQuantity = async (product: ProductDTO, nextQty: number) => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setAddingProductId(product.id);
+    try {
+      await updateCartQuantity(product.id, nextQty);
+      setCartToast({
+        message:
+          nextQty <= 0
+            ? `Removed "${product.name}" from cart.`
+            : `"${product.name}" quantity updated to ${nextQty}.`,
+        type: 'success',
+      });
+      setTimeout(() => setCartToast(null), 2500);
+    } catch (err: unknown) {
+      const error = err as { message?: string };
+      setCartToast({ message: error.message || 'Failed to update bag', type: 'error' });
+      setTimeout(() => setCartToast(null), 3500);
     } finally {
       setAddingProductId(null);
     }
@@ -508,7 +575,7 @@ export const HomePage: React.FC = () => {
                       </div>
 
                       {/* Price and Add to Cart */}
-                      <div className="px-1 pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
+                      <div className="px-1 pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                         <div>
                           <div className="text-base font-bold font-serif text-maroon-900">
                             ₹{Number(product.price).toLocaleString('en-IN')}
@@ -518,19 +585,56 @@ export const HomePage: React.FC = () => {
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={addingProductId === product.id}
-                          onClick={() => handleAddToCart(product)}
-                          className="btn-maroon-solid inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-75 cursor-pointer"
-                        >
-                          {addingProductId === product.id ? (
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                          )}
-                          <span>{addingProductId === product.id ? 'Adding...' : 'Add to Cart'}</span>
-                        </button>
+                        {isAuthenticated && (itemQuantities[product.id] || 0) > 0 ? (
+                          <div className="inline-flex items-center border border-rose-300 rounded-xl bg-rose-50/70 shadow-sm overflow-hidden">
+                            <button
+                              type="button"
+                              disabled={addingProductId === product.id}
+                              onClick={() =>
+                                handleStepCartQuantity(product, (itemQuantities[product.id] || 0) - 1)
+                              }
+                              className="p-2 text-[#881337] hover:bg-rose-100 transition-colors disabled:opacity-50 cursor-pointer"
+                              aria-label={`Decrease quantity for ${product.name}`}
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="px-2.5 text-xs font-bold text-[#881337] select-none min-w-[26px] text-center">
+                              {itemQuantities[product.id]}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={
+                                addingProductId === product.id ||
+                                (itemQuantities[product.id] || 0) >= product.stock
+                              }
+                              onClick={() => handleAddToCart(product)}
+                              className="p-2 text-[#881337] hover:bg-rose-100 transition-colors disabled:opacity-50 cursor-pointer"
+                              aria-label={`Add another ${product.name} to cart`}
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={addingProductId === product.id || product.stock <= 0}
+                            onClick={() => handleAddToCart(product)}
+                            className="btn-maroon-solid inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-75 cursor-pointer"
+                          >
+                            {addingProductId === product.id ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {product.stock <= 0
+                                ? 'Sold Out'
+                                : addingProductId === product.id
+                                ? 'Adding...'
+                                : 'Add to Cart'}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

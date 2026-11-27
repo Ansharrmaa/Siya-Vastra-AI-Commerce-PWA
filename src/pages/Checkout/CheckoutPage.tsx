@@ -13,8 +13,10 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { LiveLocationControl } from '@/components/common/LiveLocationControl';
 import { cartService } from '@/services/cartService';
 import { paymentService } from '@/services/paymentService';
+import { LiveDeliveryLocation, locationService } from '@/services/locationService';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { CartDTO } from '@/types/cart';
@@ -67,18 +69,40 @@ export const CheckoutPage: React.FC = () => {
     remainingRetries?: number;
   } | null>(null);
 
-  const [address, setAddress] = useState<ShippingAddressRequest>({
-    fullName: user?.fullName || '',
-    phone: user?.mobileNumber || '',
-    addressLine1: '',
-    addressLine2: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: 'India',
+  const [liveLocation, setLiveLocation] = useState<LiveDeliveryLocation | null>(() =>
+    locationService.getSavedLocation()
+  );
+
+  const [address, setAddress] = useState<ShippingAddressRequest>(() => {
+    const saved = locationService.getSavedLocation();
+    return {
+      fullName: user?.fullName || '',
+      phone: user?.mobileNumber || '',
+      addressLine1: saved?.addressLine1 || '',
+      addressLine2: saved?.addressLine2 || '',
+      city: saved?.city || '',
+      state: saved?.state || '',
+      postalCode: saved?.postalCode || '',
+      country: saved?.country || 'India',
+    };
   });
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const handleLiveLocationSelected = (loc: LiveDeliveryLocation | null) => {
+    setLiveLocation(loc);
+    if (loc) {
+      setAddress((prev) => ({
+        ...prev,
+        addressLine1: loc.addressLine1 || prev.addressLine1,
+        addressLine2: loc.addressLine2 || prev.addressLine2,
+        city: loc.city || prev.city,
+        state: loc.state || prev.state,
+        postalCode: loc.postalCode || prev.postalCode,
+        country: loc.country || prev.country || 'India',
+      }));
+    }
+  };
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -519,6 +543,14 @@ export const CheckoutPage: React.FC = () => {
                     </span>
                   )}
                 </div>
+
+                {!activeOrderNumber && (
+                  <LiveLocationControl
+                    compact
+                    location={liveLocation}
+                    onLocationChange={handleLiveLocationSelected}
+                  />
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
