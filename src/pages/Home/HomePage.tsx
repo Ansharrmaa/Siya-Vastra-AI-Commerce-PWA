@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
   ShoppingBag,
@@ -13,9 +13,12 @@ import {
   TrendingUp,
   Lock,
   RefreshCw,
+  Check,
+  AlertCircle,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 import {
   productService,
   CategoryDTO,
@@ -86,13 +89,18 @@ const FALLBACK_PRODUCTS: ProductDTO[] = [
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  const { addToCart: addToCartContext } = useCart();
+  const navigate = useNavigate();
   const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
   const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(false);
 
-  // Cart & Wishlist state
-  const [cart, setCart] = useState<number[]>([]);
+  // Cart feedback toast state & loading
+  const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [addingProductId, setAddingProductId] = useState<number | null>(null);
+
+  // Wishlist state
   const [wishlist, setWishlist] = useState<number[]>([]);
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
@@ -165,8 +173,24 @@ export const HomePage: React.FC = () => {
     );
   };
 
-  const handleAddToCart = (product: ProductDTO) => {
-    setCart((prev) => [...prev, product.id]);
+  const handleAddToCart = async (product: ProductDTO) => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { message: 'Please sign in to add items to your cart' } });
+      return;
+    }
+
+    setAddingProductId(product.id);
+    try {
+      await addToCartContext(product.id);
+      setCartToast({ message: `"${product.name}" added to cart!`, type: 'success' });
+      setTimeout(() => setCartToast(null), 3000);
+    } catch (err: unknown) {
+      const error = err as { message?: string };
+      setCartToast({ message: error.message || 'Failed to add item to cart', type: 'error' });
+      setTimeout(() => setCartToast(null), 4000);
+    } finally {
+      setAddingProductId(null);
+    }
   };
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -180,12 +204,38 @@ export const HomePage: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col selection:bg-maroon-800 selection:text-white bg-[#faf8f6]">
       {/* 1. Header with Logo, Cart Icon & Profile Dropdown */}
-      <AppHeader
-        cartCount={cart.length}
-        onOpenCart={() =>
-          alert(`Cart has ${cart.length} item(s). Checkout feature coming next!`)
-        }
-      />
+      <AppHeader />
+
+      {/* Floating Add to Cart Toast Notification */}
+      {cartToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-4 duration-200"
+        >
+          <div
+            className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border backdrop-blur-md ${
+              cartToast.type === 'success'
+                ? 'bg-emerald-900/90 text-white border-emerald-700/50'
+                : 'bg-rose-950/90 text-white border-rose-800/50'
+            }`}
+          >
+            {cartToast.type === 'success' ? (
+              <Check className="w-4 h-4 text-emerald-300 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-300 flex-shrink-0" />
+            )}
+            <span className="text-xs font-semibold">{cartToast.message}</span>
+            <button
+              type="button"
+              onClick={() => navigate('/cart')}
+              className="ml-2 text-xs font-bold underline hover:opacity-80"
+            >
+              View Cart
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 2. Category Navigation Bar (Sticky beneath header) */}
       <nav className="sticky top-20 z-30 bg-white/95 backdrop-blur-md border-b border-rose-900/10 shadow-sm py-3 px-4 sm:px-6 lg:px-8">
@@ -402,7 +452,6 @@ export const HomePage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
                 {products.map((product) => {
                   const isFavorited = wishlist.includes(product.id);
-                  const isAddedToCart = cart.includes(product.id);
                   const displayImage =
                     product.imageUrls && product.imageUrls.length > 0
                       ? product.imageUrls[0]
@@ -479,15 +528,16 @@ export const HomePage: React.FC = () => {
 
                         <button
                           type="button"
+                          disabled={addingProductId === product.id}
                           onClick={() => handleAddToCart(product)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm ${
-                            isAddedToCart
-                              ? 'bg-emerald-700 text-white'
-                              : 'btn-maroon-solid'
-                          }`}
+                          className="btn-maroon-solid inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-75 cursor-pointer"
                         >
-                          <ShoppingBag className="w-3.5 h-3.5" />
-                          <span>{isAddedToCart ? 'Added' : 'Add to Cart'}</span>
+                          {addingProductId === product.id ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <ShoppingBag className="w-3.5 h-3.5" />
+                          )}
+                          <span>{addingProductId === product.id ? 'Adding...' : 'Add to Cart'}</span>
                         </button>
                       </div>
                     </div>

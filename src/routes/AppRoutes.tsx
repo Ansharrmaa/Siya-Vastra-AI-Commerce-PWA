@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from '@/pages/ForgotPassword/ForgotPasswordPage';
 import { VerifyOtpPage } from '@/pages/VerifyOtp/VerifyOtpPage';
 import { ResetPasswordPage } from '@/pages/ResetPassword/ResetPasswordPage';
 import { HomePage } from '@/pages/Home/HomePage';
+import { CartPage } from '@/pages/Cart/CartPage';
 
 // Placeholder Admin Dashboard (will be expanded later)
 const AdminDashboardPage: React.FC = () => (
@@ -23,6 +24,10 @@ export const AppRoutes: React.FC = () => {
     <Routes>
       {/* Home Page — Luxury E-Commerce Storefront */}
       <Route path="/" element={<HomePage />} />
+      <Route path="/customerhome" element={<Navigate to="/" replace />} />
+
+      {/* Cart Page */}
+      <Route path="/cart" element={<CartPage />} />
 
       {/* Admin Dashboard */}
       <Route path="/admin" element={<AdminDashboardPage />} />

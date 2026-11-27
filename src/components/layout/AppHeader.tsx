@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useCart } from '@/context/CartContext';
 
 interface AppHeaderProps {
   cartCount?: number;
@@ -16,10 +17,12 @@ interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  cartCount = 0,
+  cartCount: propCartCount,
   onOpenCart,
 }) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const { cartCount: contextCartCount } = useCart();
+  const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -66,16 +69,16 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         {/* Right Section: Cart Icon + Profile Dropdown or Auth Actions */}
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Cart Icon */}
+          {/* Cart Icon — Navigates to /cart per ARCHITECTURE.md */}
           <button
             type="button"
-            onClick={onOpenCart || (() => alert(`Shopping cart: ${cartCount} items`))}
-            className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors border border-rose-100 shadow-sm"
+            onClick={onOpenCart || (() => navigate('/cart'))}
+            className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors border border-rose-100 shadow-sm cursor-pointer"
             aria-label="View Shopping Cart"
           >
             <ShoppingBag className="w-5 h-5 text-slate-800" />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#881337] text-white text-[11px] font-bold flex items-center justify-center shadow-md animate-pulse">
+              <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#881337] text-white text-[11px] font-bold flex items-center justify-center shadow-md animate-pulse">
                 {cartCount > 99 ? '99+' : cartCount}
               </span>
             )}
