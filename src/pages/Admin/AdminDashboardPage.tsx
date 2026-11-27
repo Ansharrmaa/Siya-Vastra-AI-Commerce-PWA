@@ -18,7 +18,6 @@ import {
   Bell,
   ArrowRight,
   ArrowUpRight,
-  ChevronDown,
   Sparkles,
   Store,
   Wallet,
@@ -535,62 +534,59 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#faf8f6] text-slate-900 selection:bg-maroon-800 selection:text-white">
+    <div className="min-h-screen flex text-slate-900 selection:bg-maroon-800 selection:text-white">
       {/* Mobile Sidebar Backdrop */}
       {mobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          className="fixed inset-0 z-40 bg-rose-950/30 backdrop-blur-sm md:hidden"
           onClick={() => setMobileSidebarOpen(false)}
         />
       )}
 
-      {/* LEFT VELVET-MAROON SIDEBAR WITH ADMINISTRATIVE CONTROLS ON LEFT SIDE */}
+      {/* LEFT FROSTED-GLASS SIDEBAR WITH ADMINISTRATIVE CONTROLS (Siya Vastra Theme) */}
       <aside
         className={`${
           mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden md:flex'
-        } w-64 lg:w-72 flex-col justify-between bg-[#1a0910] text-rose-100/80 border-r border-rose-950/60 p-4 sm:p-5 md:sticky md:top-0 h-screen overflow-y-auto flex-shrink-0`}
+        } w-64 lg:w-72 flex-col justify-between glass-surface-elevated border-r border-rose-900/10 p-4 md:sticky md:top-0 min-h-screen flex-shrink-0`}
       >
-        <div className="space-y-5">
-          {/* Logo */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#881337] via-rose-700 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-rose-950/50">
-                <span className="font-serif font-black text-lg italic text-amber-100">SV</span>
-              </div>
-              <div>
-                <span className="text-lg font-serif font-extrabold text-white tracking-tight">
-                  Siya <span className="text-amber-300">Vastra</span>
-                </span>
-                <span className="block text-[9px] uppercase tracking-widest text-rose-200/60">
-                  Couture Admin
-                </span>
-              </div>
+        <div className="space-y-3.5">
+          {/* Brand Logo matching AppHeader */}
+          <div className="flex items-center gap-2.5 px-1">
+            <div className="w-9 h-9 rounded-2xl bg-[#881337] bg-gradient-to-tr from-rose-950 via-[#881337] to-rose-800 flex items-center justify-center text-white shadow-md shadow-rose-950/20">
+              <span className="font-serif font-black text-base italic tracking-tighter text-amber-200">
+                SV
+              </span>
+            </div>
+            <div>
+              <span className="text-lg font-serif font-extrabold tracking-tight text-slate-900">
+                Siya <span className="text-[#881337]">Vastra</span>
+              </span>
+              <span className="block text-[9px] tracking-widest uppercase font-semibold text-rose-950/65 -mt-0.5">
+                Haute Couture Admin
+              </span>
             </div>
           </div>
 
-          {/* Store Selector Pill */}
-          <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-rose-100">
-            <span className="truncate">Siya Vastra Boutique</span>
-            <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
+          {/* Dashboard Active Glass Pill */}
+          <div className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-semibold btn-maroon-solid shadow-md shadow-rose-950/20">
+            <span className="flex items-center gap-2.5">
+              <LayoutDashboard className="w-4 h-4 text-amber-200" />
+              <span>Executive Dashboard</span>
+            </span>
+            <Sparkles className="w-3.5 h-3.5 text-amber-200" />
           </div>
 
-          {/* Dashboard Active Pill */}
-          <div className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#881337] to-rose-700 text-white shadow-lg shadow-rose-950/50">
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Executive Dashboard</span>
-          </div>
-
-          {/* ADMINISTRATIVE CONTROLS (Left Side of Screen) */}
-          <div className="space-y-4 pt-1">
+          {/* ADMINISTRATIVE CONTROLS (Glassmorphic Left Panel) */}
+          <div className="space-y-2.5 pt-1">
             <div className="px-2">
-              <h2 className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+              <h2 className="text-[11px] font-bold uppercase tracking-widest text-[#881337]">
                 Administrative Controls
               </h2>
             </div>
 
             {/* Catalog Group */}
             <div className="space-y-1">
-              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+              <span className="px-2 text-[9px] uppercase tracking-wider text-slate-400 font-bold">
                 Catalog
               </span>
               {cards
@@ -600,21 +596,23 @@ export const AdminDashboardPage: React.FC = () => {
                     key={card.id}
                     type="button"
                     onClick={() => openModal(card.id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
                       activeModal === card.id
-                        ? 'bg-[#881337] text-white shadow-md'
-                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                        ? 'btn-maroon-solid shadow-sm'
+                        : 'glass-pill text-slate-700 hover:bg-rose-50/90 hover:text-[#881337] hover:border-rose-200'
                     }`}
                   >
-                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className={activeModal === card.id ? 'text-amber-200' : 'text-[#881337]'}>
+                      {card.icon}
+                    </span>
                     <span className="truncate">{card.title}</span>
                   </button>
                 ))}
             </div>
 
-            {/* User Accounts Group */}
+            {/* User Management Group */}
             <div className="space-y-1">
-              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+              <span className="px-2 text-[9px] uppercase tracking-wider text-slate-400 font-bold">
                 User Management
               </span>
               {cards
@@ -624,13 +622,15 @@ export const AdminDashboardPage: React.FC = () => {
                     key={card.id}
                     type="button"
                     onClick={() => openModal(card.id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
                       activeModal === card.id
-                        ? 'bg-[#881337] text-white shadow-md'
-                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                        ? 'btn-maroon-solid shadow-sm'
+                        : 'glass-pill text-slate-700 hover:bg-rose-50/90 hover:text-[#881337] hover:border-rose-200'
                     }`}
                   >
-                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className={activeModal === card.id ? 'text-amber-200' : 'text-[#881337]'}>
+                      {card.icon}
+                    </span>
                     <span className="truncate">{card.title}</span>
                   </button>
                 ))}
@@ -638,7 +638,7 @@ export const AdminDashboardPage: React.FC = () => {
 
             {/* Business Reports Group */}
             <div className="space-y-1">
-              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+              <span className="px-2 text-[9px] uppercase tracking-wider text-slate-400 font-bold">
                 Business Reports
               </span>
               {cards
@@ -648,77 +648,75 @@ export const AdminDashboardPage: React.FC = () => {
                     key={card.id}
                     type="button"
                     onClick={() => openModal(card.id)}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
                       activeModal === card.id
-                        ? 'bg-[#881337] text-white shadow-md'
-                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                        ? 'btn-maroon-solid shadow-sm'
+                        : 'glass-pill text-slate-700 hover:bg-rose-50/90 hover:text-[#881337] hover:border-rose-200'
                     }`}
                   >
-                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className={activeModal === card.id ? 'text-amber-200' : 'text-[#881337]'}>
+                      {card.icon}
+                    </span>
                     <span className="truncate">{card.title}</span>
                   </button>
                 ))}
             </div>
           </div>
+        </div>
 
-          <div className="pt-3 border-t border-white/10 space-y-1">
+        {/* Bottom Storefront / Logout + Compact Glass Ledger Summary */}
+        <div className="space-y-2.5 pt-3 border-t border-rose-900/10">
+          <div className="rounded-2xl p-3.5 bg-gradient-to-br from-[#881337] via-rose-900 to-rose-950 text-white relative overflow-hidden shadow-lg shadow-rose-950/20">
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[9px] font-bold uppercase tracking-wider text-amber-200 block">
+                  Live Ledger
+                </span>
+                <p className="text-xs font-serif font-bold">
+                  {totalOrdersValue} SUCCESS Orders
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openModal('OVERALL_REPORT')}
+                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-amber-200 transition-colors cursor-pointer"
+                aria-label="Inspect Overall Report"
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
             <Link
               to="/customerhome"
-              className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-200/70 hover:text-white hover:bg-white/5 transition-colors"
+              className="flex items-center justify-center gap-1.5 py-2 rounded-xl glass-pill text-[11px] font-semibold text-slate-700 hover:text-[#881337] transition-colors"
             >
-              <Store className="w-4 h-4" />
-              <span>View Storefront</span>
+              <Store className="w-3.5 h-3.5" />
+              <span>Storefront</span>
             </Link>
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:text-white hover:bg-rose-900/40 transition-colors cursor-pointer text-left"
+              className="flex items-center justify-center gap-1.5 py-2 rounded-xl glass-pill text-[11px] font-semibold text-red-700 hover:bg-red-50/80 transition-colors cursor-pointer"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
             </button>
           </div>
-        </div>
-
-        {/* Bottom Executive Promo Graphic Card */}
-        <div className="mt-5 rounded-2xl p-4 bg-gradient-to-br from-[#881337] via-rose-800 to-amber-600/90 text-white relative overflow-hidden shadow-xl flex-shrink-0">
-          <div className="relative z-10 space-y-1.5">
-            <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-full text-amber-200">
-              <Sparkles className="w-3 h-3" /> Live Ledger
-            </div>
-            <p className="text-xs font-serif font-bold leading-snug">
-              {totalOrdersValue} Confirmed SUCCESS Orders
-            </p>
-            <button
-              type="button"
-              onClick={() => openModal('OVERALL_REPORT')}
-              className="text-[11px] font-semibold text-amber-200 hover:text-white inline-flex items-center gap-1 pt-1 cursor-pointer"
-            >
-              <span>Inspect Report</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-          <svg
-            viewBox="0 0 120 120"
-            className="w-24 h-24 absolute -bottom-3 -right-3 text-white/15 pointer-events-none"
-            fill="currentColor"
-          >
-            <circle cx="60" cy="60" r="52" />
-            <circle cx="60" cy="60" r="32" fill="none" stroke="currentColor" strokeWidth="6" />
-          </svg>
         </div>
       </aside>
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-20 bg-white/90 backdrop-blur-md border-b border-rose-100 px-4 sm:px-8 flex items-center justify-between gap-4">
+        {/* Top Frosted Glass Bar */}
+        <header className="sticky top-0 z-30 h-20 glass-surface border-b border-rose-900/10 px-4 sm:px-8 flex items-center justify-between gap-4">
           {/* Mobile Brand & Sidebar Drawer Toggle */}
           <div className="flex items-center gap-2.5 md:hidden">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
-              className="p-2 rounded-xl border border-rose-200 text-[#881337] hover:bg-rose-50 cursor-pointer"
+              className="p-2 rounded-xl glass-pill text-[#881337] hover:bg-rose-50 cursor-pointer"
               aria-label="Open Administrative Controls"
             >
               <Menu className="w-5 h-5" />
@@ -729,15 +727,15 @@ export const AdminDashboardPage: React.FC = () => {
             <span className="font-serif font-bold text-slate-900">Admin</span>
           </div>
 
-          {/* Search Input */}
+          {/* Glass Search Input */}
           <form onSubmit={handleSearchSubmit} className="hidden sm:flex items-center flex-1 max-w-md relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5" />
+            <Search className="w-4 h-4 text-rose-900/50 absolute left-3.5 z-10" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search user ID, add product, daily report..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#faf8f6] border border-rose-100 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#881337]"
+              className="w-full pl-10 pr-4 py-2 rounded-xl glass-input text-xs text-slate-800 placeholder-slate-400 focus:outline-none"
             />
           </form>
 
@@ -746,7 +744,7 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={handleExportReport}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl glass-pill hover:bg-white text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-[#881337]" />
               <span>Export report</span>
@@ -755,7 +753,7 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openModal('OVERALL_REPORT')}
-              className="relative p-2 rounded-xl border border-rose-100 bg-[#faf8f6] text-slate-600 hover:text-[#881337] cursor-pointer"
+              className="relative p-2.5 rounded-xl glass-pill text-slate-700 hover:text-[#881337] cursor-pointer"
               aria-label="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -764,13 +762,13 @@ export const AdminDashboardPage: React.FC = () => {
               </span>
             </button>
 
-            <div className="flex items-center gap-2.5 pl-2 border-l border-rose-100">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#881337] to-amber-600 text-white font-serif font-bold text-sm flex items-center justify-center shadow-sm">
+            <div className="flex items-center gap-2.5 pl-3 border-l border-rose-900/10">
+              <div className="w-9 h-9 rounded-2xl bg-[#881337] text-amber-200 font-serif font-bold text-sm flex items-center justify-center shadow-sm">
                 A
               </div>
               <div className="hidden md:block leading-tight">
                 <p className="text-xs font-bold text-slate-900">Welcome, admin</p>
-                <p className="text-[10px] text-rose-800 font-semibold uppercase tracking-wider flex items-center gap-1">
+                <p className="text-[10px] text-[#881337] font-semibold uppercase tracking-wider flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3" /> {dashStats.status}
                 </p>
               </div>
@@ -779,7 +777,7 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#881337] hover:bg-rose-950 text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl btn-maroon-solid text-xs font-semibold shadow-sm transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout</span>
@@ -789,10 +787,10 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Dashboard Body */}
         <main className="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full space-y-6">
-          {/* ROW 1: 3 KPI Cards (Matches Reference Top Row) */}
+          {/* ROW 1: 3 Frosted Glass KPI Cards */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* KPI 1: Total Sales with Mini SVG Sparkline Graph */}
-            <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            <div className="glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
@@ -848,7 +846,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* KPI 2: Total Orders with Mini SVG Bar Chart */}
-            <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            <div className="glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
@@ -896,7 +894,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* KPI 3: Top Categories (Matches Top Countries Card) */}
-            <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            <div className="glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-bold text-slate-800">Top Categories</span>
                 <span className="text-[11px] font-semibold text-slate-400">Units Sold</span>
@@ -930,10 +928,10 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </section>
 
-          {/* ROW 2: Statistics Line Chart + Revenue Donut Card (Matches Reference Middle Row) */}
+          {/* ROW 2: Statistics Line Chart + Revenue Donut Card */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Left 7 Cols: Interactive Smooth SVG Line Chart */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            <div className="lg:col-span-7 glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-base font-serif font-bold text-slate-900">Revenue Statistics</h2>
@@ -1046,8 +1044,8 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Right 5 Cols: Billing & Revenue Ring Card (Matches Reference Billing Card) */}
-            <div className="lg:col-span-5 bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            {/* Right 5 Cols: Billing & Revenue Ring Card */}
+            <div className="lg:col-span-5 glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-base font-serif font-bold text-slate-900">Revenue & Billing</h2>
                 <button
@@ -1129,9 +1127,9 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           </section>
 
-          {/* ROW 3: Category Sales Horizontal Bars + Operations Gauge (Matches Reference Bottom Row) */}
+          {/* ROW 3: Category Sales Horizontal Bars + Operations Overview */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <div className="lg:col-span-8 bg-white rounded-3xl border border-rose-100 shadow-sm p-6">
+            <div className="lg:col-span-8 glass-surface-elevated rounded-3xl p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="text-base font-serif font-bold text-slate-900">
@@ -1175,7 +1173,7 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
 
                 {/* Circular Share Gauge */}
-                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl bg-[#faf8f6] border border-rose-100">
+                <div className="sm:col-span-4 flex flex-col items-center justify-center p-4 rounded-2xl glass-surface">
                   <div className="relative w-24 h-24 flex items-center justify-center">
                     <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
                       <circle cx="18" cy="18" r="14" fill="none" stroke="#e9dce0" strokeWidth="3.5" />
@@ -1202,19 +1200,19 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* Bottom Right: Store Overview Card */}
-            <div className="lg:col-span-4 bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
+            <div className="lg:col-span-4 glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
               <div>
                 <h2 className="text-base font-serif font-bold text-slate-900 mb-3">Account & Store Overview</h2>
                 <div className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f6]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl glass-pill">
                     <span className="text-slate-600 font-medium">Active Catalog Items</span>
                     <span className="font-bold text-slate-900">{dashStats.totalProducts}</span>
                   </div>
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#faf8f6]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl glass-pill">
                     <span className="text-slate-600 font-medium">Registered Users</span>
                     <span className="font-bold text-slate-900">{dashStats.totalUsers}</span>
                   </div>
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/75 border border-emerald-200/60">
                     <span className="text-emerald-900 font-medium">Realized Revenue</span>
                     <span className="font-bold text-emerald-700">{formatCurrency(totalRevenueValue)}</span>
                   </div>

@@ -27,13 +27,13 @@ export const AdminModal: React.FC<AdminModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-rose-950/35 backdrop-blur-md animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white w-full max-w-xl rounded-3xl border border-rose-100 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div className="glass-surface-elevated w-full max-w-xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
         {/* Modal Header */}
-        <div className="px-6 py-5 bg-rose-50/40 border-b border-rose-100 flex items-start justify-between gap-4">
+        <div className="px-6 py-5 bg-white/60 border-b border-rose-900/10 flex items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-serif font-extrabold text-slate-900">{title}</h2>
             {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
