@@ -27,7 +27,7 @@ export const AppRoutes: React.FC = () => {
     <Routes>
       {/* Home Page — Luxury E-Commerce Storefront */}
       <Route path="/" element={<HomePage />} />
-      <Route path="/customerhome" element={<Navigate to="/" replace />} />
+      <Route path="/customerhome" element={<HomePage />} />
 
       {/* Cart & Checkout Pages */}
       <Route path="/cart" element={<CartPage />} />

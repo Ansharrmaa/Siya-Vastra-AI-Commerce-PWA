@@ -178,7 +178,7 @@ export const CheckoutPage: React.FC = () => {
 
       if (initRes.instantConfirmed) {
         await refreshCartCount();
-        navigate(`/order-confirmation/${initRes.orderNumber}`);
+        navigate('/orders');
         return;
       }
 
@@ -248,7 +248,7 @@ export const CheckoutPage: React.FC = () => {
             providerSignature: resp.razorpay_signature,
           });
           await refreshCartCount();
-          navigate(`/order-confirmation/${initRes.orderNumber}`);
+          navigate('/orders');
         } catch (err) {
           const apiErr = err as ApiError;
           setPaymentError({
@@ -343,7 +343,7 @@ export const CheckoutPage: React.FC = () => {
           providerOrderId: initRes.providerOrderId,
         });
         await refreshCartCount();
-        navigate(`/order-confirmation/${initRes.orderNumber}`);
+        navigate('/orders');
       } else {
         setIsProcessing(false);
       }

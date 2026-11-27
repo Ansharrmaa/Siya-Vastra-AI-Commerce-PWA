@@ -2,6 +2,7 @@ import { apiClient } from './apiClient';
 import { ApiError } from '@/types/auth';
 import {
   OrderDTO,
+  OrdersListDTO,
   PaymentInitiationResponse,
   PaymentProvider,
   PaymentProviderInfo,
@@ -78,8 +79,8 @@ export const paymentService = {
     return res.data;
   },
 
-  async getOrders(): Promise<OrderDTO[]> {
-    const res = await apiClient.get<ApiWrapper<OrderDTO[]>>('/api/orders');
+  async getOrders(): Promise<OrdersListDTO> {
+    const res = await apiClient.get<ApiWrapper<OrdersListDTO>>('/api/orders');
     return res.data;
   },
 

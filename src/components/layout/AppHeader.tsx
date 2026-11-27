@@ -51,8 +51,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 glass-surface border-b border-rose-900/10 backdrop-blur-md bg-white/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-3 group flex-shrink-0">
+        {/* Brand Logo — Navigates to /customerhome */}
+        <Link to="/customerhome" className="flex items-center gap-3 group flex-shrink-0">
           <div className="w-11 h-11 rounded-2xl bg-[#881337] bg-gradient-to-tr from-rose-950 via-[#881337] to-rose-800 flex items-center justify-center text-white shadow-md shadow-rose-950/25 group-hover:scale-105 transition-transform duration-300">
             <span className="font-serif font-black text-xl italic tracking-tighter text-amber-200">
               SV
@@ -138,7 +138,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                       className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
                     >
                       <Package className="w-4 h-4 text-slate-500" />
-                      <span>My Orders</span>
+                      <span>Orders</span>
                     </Link>
 
                     <Link

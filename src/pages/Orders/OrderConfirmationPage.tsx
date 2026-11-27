@@ -20,7 +20,8 @@ export const OrderConfirmationPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, [orderNumber]);
 
-  const isSuccess = order?.status === 'PAID' || order?.status === 'CONFIRMED';
+  const isSuccess =
+    order?.status === 'SUCCESS' || order?.status === 'PAID' || order?.status === 'CONFIRMED';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f6]">
@@ -53,7 +54,9 @@ export const OrderConfirmationPage: React.FC = () => {
                 Order #{order.orderNumber}
               </p>
               <h1 className="text-3xl font-serif font-extrabold text-slate-900">
-                {order.status === 'CONFIRMED'
+                {order.status === 'SUCCESS'
+                  ? 'Order Confirmed — Thank You!'
+                  : order.status === 'CONFIRMED'
                   ? 'Cash on Delivery Order Confirmed'
                   : order.status === 'PAID'
                   ? 'Payment Confirmed — Thank You!'

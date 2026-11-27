@@ -1,6 +1,7 @@
 export type PaymentProvider = 'RAZORPAY' | 'CASHFREE' | 'COD';
 
 export type OrderStatus =
+  | 'SUCCESS'
   | 'PAYMENT_PENDING'
   | 'PAID'
   | 'CONFIRMED'
@@ -59,9 +60,11 @@ export interface PaymentInitiationResponse {
 export interface OrderItemDTO {
   productId: number;
   productName: string;
+  description?: string;
   firstImageUrl?: string;
   unitPrice: number;
   quantity: number;
+  lineTotal?: number;
   itemTotal: number;
 }
 
@@ -77,7 +80,9 @@ export interface PaymentAttemptDTO {
 }
 
 export interface OrderDTO {
+  id?: number;
   orderNumber: string;
+  date?: string;
   status: OrderStatus;
   subtotal: number;
   shippingFee: number;
@@ -96,5 +101,10 @@ export interface OrderDTO {
   expiresAt: string;
   createdAt: string;
   items: OrderItemDTO[];
-  paymentAttempts: PaymentAttemptDTO[];
+  paymentAttempts?: PaymentAttemptDTO[];
+}
+
+export interface OrdersListDTO {
+  username: string;
+  orders: OrderDTO[];
 }
