@@ -13,10 +13,6 @@ import {
   ShieldCheck,
   RefreshCw,
   LayoutDashboard,
-  ShoppingBag,
-  Users,
-  BarChart3,
-  FileSpreadsheet,
   Search,
   Download,
   Bell,
@@ -27,6 +23,7 @@ import {
   Store,
   Wallet,
   PackageCheck,
+  Menu,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { adminService } from '@/services/adminService';
@@ -45,8 +42,6 @@ type ModalType =
   | 'YEARLY_REPORT'
   | 'OVERALL_REPORT'
   | null;
-
-type SidebarSection = 'DASHBOARD' | 'PRODUCTS' | 'USERS' | 'ANALYTICS' | 'REPORTS';
 
 const formatCurrency = (val: number | string | undefined) => {
   const num = Number(val ?? 0);
@@ -73,7 +68,8 @@ export const AdminDashboardPage: React.FC = () => {
   const [activeChartPeriod, setActiveChartPeriod] = useState<'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL'>('OVERALL');
   const [chartReport, setChartReport] = useState<AdminBusinessReportDTO | null>(null);
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number>(3);
-  const [activeNav, setActiveNav] = useState<SidebarSection>('DASHBOARD');
+  const [hoveredDonutIdx, setHoveredDonutIdx] = useState<number | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Reusable Modal State
@@ -163,6 +159,7 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   const openModal = (type: ModalType) => {
+    setMobileSidebarOpen(false);
     setSuccessMsg(null);
     setErrorMsg(null);
     setConfirmDeleteStep(false);
@@ -172,6 +169,12 @@ export const AdminDashboardPage: React.FC = () => {
 
     if (type === 'OVERALL_REPORT') {
       fetchOverallReport();
+    } else if (type === 'DAILY_REPORT') {
+      adminService.getDailyReport(reportDate).then(setReportData).catch(() => {});
+    } else if (type === 'MONTHLY_REPORT') {
+      adminService.getMonthlyReport(Number(reportMonth), Number(reportYear)).then(setReportData).catch(() => {});
+    } else if (type === 'YEARLY_REPORT') {
+      adminService.getYearlyReport(Number(reportYear)).then(setReportData).catch(() => {});
     }
   };
 
@@ -520,15 +523,6 @@ export const AdminDashboardPage: React.FC = () => {
     },
   ];
 
-  const visibleCards =
-    activeNav === 'PRODUCTS'
-      ? cards.filter((c) => c.group === 'CATALOG')
-      : activeNav === 'USERS'
-      ? cards.filter((c) => c.group === 'ACCOUNTS')
-      : activeNav === 'REPORTS' || activeNav === 'ANALYTICS'
-      ? cards.filter((c) => c.group === 'REPORTS')
-      : cards;
-
   const modalTitleMap: Record<Exclude<ModalType, null>, string> = {
     ADD_PRODUCT: 'Add New Product',
     DELETE_PRODUCT: 'Delete Product',
@@ -542,62 +536,135 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex bg-[#faf8f6] text-slate-900 selection:bg-maroon-800 selection:text-white">
-      {/* LEFT VELVET-MAROON SIDEBAR (Reference Layout, Siya Vastra Colors) */}
-      <aside className="hidden lg:flex lg:w-64 flex-col justify-between bg-[#1a0910] text-rose-100/80 border-r border-rose-950/60 p-5 sticky top-0 h-screen flex-shrink-0">
-        <div className="space-y-6">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* LEFT VELVET-MAROON SIDEBAR WITH ADMINISTRATIVE CONTROLS ON LEFT SIDE */}
+      <aside
+        className={`${
+          mobileSidebarOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden md:flex'
+        } w-64 lg:w-72 flex-col justify-between bg-[#1a0910] text-rose-100/80 border-r border-rose-950/60 p-4 sm:p-5 md:sticky md:top-0 h-screen overflow-y-auto flex-shrink-0`}
+      >
+        <div className="space-y-5">
           {/* Logo */}
-          <div className="flex items-center gap-3 px-1">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#881337] via-rose-700 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-rose-950/50">
-              <span className="font-serif font-black text-lg italic text-amber-100">SV</span>
-            </div>
-            <div>
-              <span className="text-lg font-serif font-extrabold text-white tracking-tight">
-                Siya <span className="text-amber-300">Vastra</span>
-              </span>
-              <span className="block text-[9px] uppercase tracking-widest text-rose-200/60">
-                Couture Admin
-              </span>
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#881337] via-rose-700 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-rose-950/50">
+                <span className="font-serif font-black text-lg italic text-amber-100">SV</span>
+              </div>
+              <div>
+                <span className="text-lg font-serif font-extrabold text-white tracking-tight">
+                  Siya <span className="text-amber-300">Vastra</span>
+                </span>
+                <span className="block text-[9px] uppercase tracking-widest text-rose-200/60">
+                  Couture Admin
+                </span>
+              </div>
             </div>
           </div>
 
           {/* Store Selector Pill */}
-          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-rose-100">
+          <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-rose-100">
             <span className="truncate">Siya Vastra Boutique</span>
             <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
           </div>
 
-          {/* Sidebar Nav Items */}
-          <nav className="space-y-1.5">
-            {[
-              { key: 'DASHBOARD' as SidebarSection, label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-              { key: 'PRODUCTS' as SidebarSection, label: 'Products', icon: <ShoppingBag className="w-4 h-4" /> },
-              { key: 'USERS' as SidebarSection, label: 'Users & Roles', icon: <Users className="w-4 h-4" /> },
-              { key: 'ANALYTICS' as SidebarSection, label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
-              { key: 'REPORTS' as SidebarSection, label: 'Billing & Reports', icon: <FileSpreadsheet className="w-4 h-4" /> },
-            ].map((item) => {
-              const active = activeNav === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setActiveNav(item.key)}
-                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-gradient-to-r from-[#881337] to-rose-700 text-white shadow-lg shadow-rose-950/50'
-                      : 'text-rose-100/70 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  {item.icon}
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Dashboard Active Pill */}
+          <div className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-[#881337] to-rose-700 text-white shadow-lg shadow-rose-950/50">
+            <LayoutDashboard className="w-4 h-4" />
+            <span>Executive Dashboard</span>
+          </div>
 
-          <div className="pt-4 border-t border-white/10 space-y-1.5">
+          {/* ADMINISTRATIVE CONTROLS (Left Side of Screen) */}
+          <div className="space-y-4 pt-1">
+            <div className="px-2">
+              <h2 className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
+                Administrative Controls
+              </h2>
+            </div>
+
+            {/* Catalog Group */}
+            <div className="space-y-1">
+              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+                Catalog
+              </span>
+              {cards
+                .filter((c) => c.group === 'CATALOG')
+                .map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => openModal(card.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                      activeModal === card.id
+                        ? 'bg-[#881337] text-white shadow-md'
+                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className="truncate">{card.title}</span>
+                  </button>
+                ))}
+            </div>
+
+            {/* User Accounts Group */}
+            <div className="space-y-1">
+              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+                User Management
+              </span>
+              {cards
+                .filter((c) => c.group === 'ACCOUNTS')
+                .map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => openModal(card.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                      activeModal === card.id
+                        ? 'bg-[#881337] text-white shadow-md'
+                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className="truncate">{card.title}</span>
+                  </button>
+                ))}
+            </div>
+
+            {/* Business Reports Group */}
+            <div className="space-y-1">
+              <span className="px-2 text-[10px] uppercase tracking-wider text-rose-200/40 font-semibold">
+                Business Reports
+              </span>
+              {cards
+                .filter((c) => c.group === 'REPORTS')
+                .map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => openModal(card.id)}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
+                      activeModal === card.id
+                        ? 'bg-[#881337] text-white shadow-md'
+                        : 'text-rose-100/80 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="text-amber-300 flex-shrink-0">{card.icon}</span>
+                    <span className="truncate">{card.title}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-white/10 space-y-1">
             <Link
               to="/customerhome"
-              className="flex items-center gap-3 px-4 py-2 rounded-xl text-xs font-medium text-rose-200/70 hover:text-white hover:bg-white/5 transition-colors"
+              className="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-200/70 hover:text-white hover:bg-white/5 transition-colors"
             >
               <Store className="w-4 h-4" />
               <span>View Storefront</span>
@@ -605,7 +672,7 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-2 rounded-xl text-xs font-medium text-rose-300 hover:text-white hover:bg-rose-900/40 transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:text-white hover:bg-rose-900/40 transition-colors cursor-pointer text-left"
             >
               <LogOut className="w-4 h-4" />
               <span>Logout</span>
@@ -613,8 +680,8 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Executive Promo Graphic Card (Matches Reference Bottom-Left Graphic) */}
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-[#881337] via-rose-800 to-amber-600/90 text-white relative overflow-hidden shadow-xl">
+        {/* Bottom Executive Promo Graphic Card */}
+        <div className="mt-5 rounded-2xl p-4 bg-gradient-to-br from-[#881337] via-rose-800 to-amber-600/90 text-white relative overflow-hidden shadow-xl flex-shrink-0">
           <div className="relative z-10 space-y-1.5">
             <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-black/20 px-2 py-0.5 rounded-full text-amber-200">
               <Sparkles className="w-3 h-3" /> Live Ledger
@@ -646,8 +713,16 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 h-20 bg-white/90 backdrop-blur-md border-b border-rose-100 px-4 sm:px-8 flex items-center justify-between gap-4">
-          {/* Mobile Brand & Welcome */}
-          <div className="flex items-center gap-3 lg:hidden">
+          {/* Mobile Brand & Sidebar Drawer Toggle */}
+          <div className="flex items-center gap-2.5 md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="p-2 rounded-xl border border-rose-200 text-[#881337] hover:bg-rose-50 cursor-pointer"
+              aria-label="Open Administrative Controls"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
             <div className="w-9 h-9 rounded-xl bg-[#881337] flex items-center justify-center text-amber-200 font-serif font-black text-sm italic">
               SV
             </div>
@@ -716,7 +791,7 @@ export const AdminDashboardPage: React.FC = () => {
         <main className="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full space-y-6">
           {/* ROW 1: 3 KPI Cards (Matches Reference Top Row) */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* KPI 1: Total Sales */}
+            {/* KPI 1: Total Sales with Mini SVG Sparkline Graph */}
             <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -730,14 +805,36 @@ export const AdminDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="my-4">
-                <div className="text-3xl font-serif font-extrabold text-slate-900">
-                  {formatCurrency(totalRevenueValue)}
+              <div className="my-4 flex items-end justify-between gap-3">
+                <div>
+                  <div className="text-3xl font-serif font-extrabold text-slate-900">
+                    {formatCurrency(totalRevenueValue)}
+                  </div>
+                  <p className="text-xs font-semibold text-emerald-700 mt-1 flex items-center gap-1">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                    <span>{totalItemsValue} heirloom pieces sold</span>
+                  </p>
                 </div>
-                <p className="text-xs font-semibold text-emerald-700 mt-1 flex items-center gap-1">
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  <span>{totalItemsValue} heirloom pieces sold</span>
-                </p>
+                <svg viewBox="0 0 90 36" className="w-20 h-9 flex-shrink-0 overflow-visible">
+                  <defs>
+                    <linearGradient id="kpiSalesGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#881337" stopOpacity="0.3" />
+                      <stop offset="100%" stopColor="#881337" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M 2 30 Q 18 24, 30 26 T 56 14 T 88 5 L 88 34 L 2 34 Z"
+                    fill="url(#kpiSalesGrad)"
+                  />
+                  <path
+                    d="M 2 30 Q 18 24, 30 26 T 56 14 T 88 5"
+                    fill="none"
+                    stroke="#881337"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="88" cy="5" r="3" fill="#d97706" />
+                </svg>
               </div>
 
               <button
@@ -745,12 +842,12 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => openModal('OVERALL_REPORT')}
                 className="pt-3 border-t border-rose-100 flex items-center justify-between text-xs font-bold text-[#881337] hover:text-rose-950 cursor-pointer"
               >
-                <span>View Sale</span>
+                <span>View Sales Graph</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
 
-            {/* KPI 2: Total Orders */}
+            {/* KPI 2: Total Orders with Mini SVG Bar Chart */}
             <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -764,13 +861,28 @@ export const AdminDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="my-4">
-                <div className="text-3xl font-serif font-extrabold text-slate-900">
-                  {totalOrdersValue}
+              <div className="my-4 flex items-end justify-between gap-3">
+                <div>
+                  <div className="text-3xl font-serif font-extrabold text-slate-900">
+                    {totalOrdersValue}
+                  </div>
+                  <p className="text-xs font-semibold text-slate-500 mt-1">
+                    {dashStats.totalProducts} active designs • {dashStats.totalUsers} users
+                  </p>
                 </div>
-                <p className="text-xs font-semibold text-slate-500 mt-1">
-                  {dashStats.totalProducts} active catalog designs • {dashStats.totalUsers} accounts
-                </p>
+                <svg viewBox="0 0 76 34" className="w-20 h-9 flex-shrink-0">
+                  {[12, 18, 14, 24, 20, 30].map((h, i) => (
+                    <rect
+                      key={i}
+                      x={i * 12 + 2}
+                      y={32 - h}
+                      width="8"
+                      height={h}
+                      rx="3"
+                      fill={i === 5 ? '#881337' : i === 3 ? '#d97706' : '#f3d5de'}
+                    />
+                  ))}
+                </svg>
               </div>
 
               <button
@@ -778,7 +890,7 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => openModal('DAILY_REPORT')}
                 className="pt-3 border-t border-rose-100 flex items-center justify-between text-xs font-bold text-[#881337] hover:text-rose-950 cursor-pointer"
               >
-                <span>View Daily Orders</span>
+                <span>View Orders Graph</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -969,8 +1081,8 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* SVG Donut Chart */}
-                <div className="relative w-36 h-36 flex-shrink-0 flex items-center justify-center">
+                {/* Interactive SVG Donut Chart */}
+                <div className="relative w-40 h-40 flex-shrink-0 flex items-center justify-center">
                   <svg viewBox="0 0 36 36" className="w-full h-full -rotate-90">
                     <circle cx="18" cy="18" r="14" fill="none" stroke="#f5ebee" strokeWidth="4" />
                     {donutSegments.map((seg, i) => (
@@ -981,18 +1093,27 @@ export const AdminDashboardPage: React.FC = () => {
                         r="14"
                         fill="none"
                         stroke={seg.color}
-                        strokeWidth="4"
+                        strokeWidth={hoveredDonutIdx === i ? '4.8' : '4'}
                         strokeDasharray={`${seg.pct} ${100 - seg.pct}`}
                         strokeDashoffset={-seg.offset}
                         strokeLinecap="round"
+                        className="cursor-pointer transition-all duration-200"
+                        onMouseEnter={() => setHoveredDonutIdx(i)}
+                        onMouseLeave={() => setHoveredDonutIdx(null)}
                       />
                     ))}
                   </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-xs font-serif font-extrabold text-[#881337]">
-                      {formatCompactCurrency(totalRevenueValue)}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
+                    <span className="text-sm font-serif font-extrabold text-[#881337] leading-tight">
+                      {hoveredDonutIdx !== null && donutSegments[hoveredDonutIdx]
+                        ? `${donutSegments[hoveredDonutIdx].pct}%`
+                        : formatCompactCurrency(totalRevenueValue)}
                     </span>
-                    <span className="text-[9px] uppercase font-bold text-slate-400">Total</span>
+                    <span className="text-[9px] uppercase font-bold text-slate-400 mt-0.5 truncate max-w-[90px]">
+                      {hoveredDonutIdx !== null && donutSegments[hoveredDonutIdx]
+                        ? donutSegments[hoveredDonutIdx].label
+                        : 'Total'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1108,50 +1229,6 @@ export const AdminDashboardPage: React.FC = () => {
                 <PlusCircle className="w-4 h-4" />
                 <span>Quick Add Couture Product</span>
               </button>
-            </div>
-          </section>
-
-          {/* ROW 4: Interactive 8 Admin Action Cards (Opens Reusable AdminModal) */}
-          <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-serif font-extrabold text-slate-900">
-                  Administrative <span className="text-[#881337]">Controls</span>
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Click any card to open its management form or real-time business report modal
-                </p>
-              </div>
-              {activeNav !== 'DASHBOARD' && (
-                <button
-                  type="button"
-                  onClick={() => setActiveNav('DASHBOARD')}
-                  className="text-xs font-bold text-[#881337] hover:underline cursor-pointer"
-                >
-                  Show All Controls
-                </button>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {visibleCards.map((card) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  onClick={() => openModal(card.id)}
-                  className="group text-left bg-white rounded-2xl border border-rose-100 p-5 shadow-sm hover:shadow-md hover:border-[#881337]/50 transition-all flex items-start gap-4 cursor-pointer"
-                >
-                  <div className="w-11 h-11 rounded-2xl bg-rose-50 text-[#881337] flex items-center justify-center flex-shrink-0 group-hover:bg-[#881337] group-hover:text-white transition-colors">
-                    {card.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-serif font-bold text-slate-900 group-hover:text-[#881337] transition-colors">
-                      {card.title}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{card.desc}</p>
-                  </div>
-                </button>
-              ))}
             </div>
           </section>
         </main>
@@ -1532,6 +1609,36 @@ export const AdminDashboardPage: React.FC = () => {
                           {reportData.totalItemsSold}
                         </span>
                       </div>
+                    </div>
+
+                    {/* Graphical Category Bar Chart inside Report Modal */}
+                    <div className="p-4 rounded-2xl bg-[#faf8f6] border border-rose-100 space-y-2.5">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        Category Revenue Graph
+                      </span>
+                      {reportData.categorySales.map((cat, idx) => {
+                        const maxRev = Math.max(
+                          1,
+                          ...reportData.categorySales.map((c) => Number(c.categoryRevenue || 0))
+                        );
+                        const pct = Math.max(6, Math.round((Number(cat.categoryRevenue || 0) / maxRev) * 100));
+                        return (
+                          <div key={`bar-${cat.categoryName}`} className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-semibold">
+                              <span className="text-slate-700">{cat.categoryName}</span>
+                              <span className="text-[#881337]">{formatCurrency(cat.categoryRevenue)}</span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full bg-white border border-rose-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  idx % 2 === 0 ? 'bg-[#881337]' : 'bg-amber-600'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
 
                     <div className="border border-rose-100 rounded-2xl overflow-hidden">
