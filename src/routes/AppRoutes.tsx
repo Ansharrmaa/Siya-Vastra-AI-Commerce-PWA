@@ -11,7 +11,6 @@ import { CartPage } from '@/pages/Cart/CartPage';
 import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
 import { OrderConfirmationPage } from '@/pages/Orders/OrderConfirmationPage';
 import { OrdersPage } from '@/pages/Orders/OrdersPage';
-import { AdminLoginPage } from '@/pages/Admin/AdminLoginPage';
 import { AdminDashboardPage } from '@/pages/Admin/AdminDashboardPage';
 
 export const AppRoutes: React.FC = () => {
@@ -27,8 +26,8 @@ export const AppRoutes: React.FC = () => {
       <Route path="/orders" element={<OrdersPage />} />
       <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
 
-      {/* Admin Routes */}
-      <Route path="/admin/login" element={<AdminLoginPage />} />
+      {/* Admin Routes (Unified login via /login) */}
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       <Route path="/admin" element={<AdminDashboardPage />} />
       <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
 

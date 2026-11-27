@@ -54,21 +54,21 @@ export const LoginPage: React.FC = () => {
 
       // Role-based routing: ADMIN → admin dashboard, CUSTOMER → customer home
       if (user.role === 'ADMIN') {
-        navigate('/admin', { replace: true });
+        navigate('/admin/dashboard', { replace: true });
       } else {
-        navigate('/', { replace: true });
+        navigate('/customerhome', { replace: true });
       }
     } catch (err: unknown) {
       const error = err as ApiError;
-      setServerError(error.message || 'Invalid username or password.');
+      setServerError(error.message || 'Invalid credentials.');
     }
   };
 
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in with your username and password."
-      badge="Verified Member Access"
+      subtitle="Sign in with your ID and password to access your storefront or admin portal."
+      badge="Unified Customer & Admin Access"
     >
       {infoMessage && (
         <div className="mb-6">
@@ -83,16 +83,16 @@ export const LoginPage: React.FC = () => {
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        {/* Username Field */}
+        {/* Login ID Field (Username, Email, or User ID) */}
         <FormField
-          label="Username"
+          label="Username, Email, or ID"
           htmlFor="username"
           error={errors.username?.message}
           required
         >
           <TextInput
             id="username"
-            placeholder="Enter your username"
+            placeholder="Enter username, email, or user ID"
             autoComplete="username"
             leftIcon={<UserIcon className="w-4 h-4" />}
             error={!!errors.username}

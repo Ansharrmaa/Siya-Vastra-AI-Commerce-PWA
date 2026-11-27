@@ -130,7 +130,7 @@ export const AdminDashboardPage: React.FC = () => {
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated) {
-        navigate('/admin/login', { replace: true });
+        navigate('/login', { replace: true });
         return;
       }
       if (user?.role !== 'ADMIN') {
@@ -186,7 +186,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/admin/login', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   const handleExportReport = () => {
