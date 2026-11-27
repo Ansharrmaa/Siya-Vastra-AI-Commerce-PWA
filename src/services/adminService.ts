@@ -1,0 +1,70 @@
+import { apiClient } from './apiClient';
+import {
+  AdminAddProductRequest,
+  AdminBusinessReportDTO,
+  AdminModifyUserRequest,
+  AdminProductDTO,
+  AdminUserDTO,
+} from '@/types/admin';
+
+interface ApiWrapper<T> {
+  message: string;
+  data: T;
+}
+
+export const adminService = {
+  async getDashboardStats(): Promise<Record<string, unknown>> {
+    return apiClient.get<Record<string, unknown>>('/admin/dashboard');
+  },
+
+  async addProduct(payload: AdminAddProductRequest): Promise<AdminProductDTO> {
+    const res = await apiClient.post<ApiWrapper<AdminProductDTO>>('/admin/products', payload);
+    return res.data;
+  },
+
+  async deleteProduct(productId: number): Promise<string> {
+    const res = await apiClient.request<ApiWrapper<null>>(`/admin/products/${productId}`, {
+      method: 'DELETE',
+    });
+    return res.message;
+  },
+
+  async getUserById(userId: number): Promise<AdminUserDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminUserDTO>>(`/admin/users/${userId}`);
+    return res.data;
+  },
+
+  async modifyUser(userId: number, payload: AdminModifyUserRequest): Promise<AdminUserDTO> {
+    const res = await apiClient.request<ApiWrapper<AdminUserDTO>>(`/admin/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    return res.data;
+  },
+
+  async getDailyReport(date: string): Promise<AdminBusinessReportDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>(
+      `/admin/reports/daily?date=${encodeURIComponent(date)}`
+    );
+    return res.data;
+  },
+
+  async getMonthlyReport(month: number, year: number): Promise<AdminBusinessReportDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>(
+      `/admin/reports/monthly?month=${month}&year=${year}`
+    );
+    return res.data;
+  },
+
+  async getYearlyReport(year: number): Promise<AdminBusinessReportDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>(
+      `/admin/reports/yearly?year=${year}`
+    );
+    return res.data;
+  },
+
+  async getOverallReport(): Promise<AdminBusinessReportDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>('/admin/reports/overall');
+    return res.data;
+  },
+};

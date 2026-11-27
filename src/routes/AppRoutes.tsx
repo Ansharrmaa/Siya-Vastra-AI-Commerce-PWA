@@ -11,16 +11,8 @@ import { CartPage } from '@/pages/Cart/CartPage';
 import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
 import { OrderConfirmationPage } from '@/pages/Orders/OrderConfirmationPage';
 import { OrdersPage } from '@/pages/Orders/OrdersPage';
-
-// Placeholder Admin Dashboard (will be expanded later)
-const AdminDashboardPage: React.FC = () => (
-  <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-    <div className="text-center">
-      <h1 className="text-3xl font-bold text-slate-900 mb-2">Admin Dashboard</h1>
-      <p className="text-slate-500">Management panel for admin users.</p>
-    </div>
-  </div>
-);
+import { AdminLoginPage } from '@/pages/Admin/AdminLoginPage';
+import { AdminDashboardPage } from '@/pages/Admin/AdminDashboardPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -35,8 +27,10 @@ export const AppRoutes: React.FC = () => {
       <Route path="/orders" element={<OrdersPage />} />
       <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
 
-      {/* Admin Dashboard */}
+      {/* Admin Routes */}
+      <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<AdminDashboardPage />} />
+      <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
 
       {/* Public Auth Routes */}
       <Route
