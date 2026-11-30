@@ -147,34 +147,34 @@ export const HomePage: React.FC = () => {
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
-  // Fetch Categories & Products when user is authenticated
+  // Fetch Live Categories & Products from backend for both guests and signed-in members
   useEffect(() => {
     let isMounted = true;
 
     const loadData = async () => {
-      if (!isAuthenticated) {
-        setCategories(FALLBACK_CATEGORIES);
-        setProducts(FALLBACK_PRODUCTS);
-        return;
-      }
-
       setIsLoadingProducts(true);
       try {
-        // Fetch Categories
         const cats = await productService.getCategories();
         if (isMounted && cats && cats.length > 0) {
           setCategories(cats);
         }
 
-        // Fetch Products (all products by default when selectedCategoryId is null, or filtered by categoryId)
         const prods = await productService.getProducts(
           selectedCategoryId !== null ? selectedCategoryId : undefined
         );
-        if (isMounted) {
+        if (isMounted && prods) {
           setProducts(prods);
         }
       } catch (err) {
-        console.warn('Could not fetch live products/categories:', err);
+        console.warn('Could not fetch live products/categories, using offline preview:', err);
+        if (isMounted) {
+          setCategories(FALLBACK_CATEGORIES);
+          setProducts(
+            selectedCategoryId === null
+              ? FALLBACK_PRODUCTS
+              : FALLBACK_PRODUCTS.filter((p) => p.categoryId === selectedCategoryId)
+          );
+        }
       } finally {
         if (isMounted) {
           setIsLoadingProducts(false);
@@ -191,14 +191,6 @@ export const HomePage: React.FC = () => {
 
   const handleSelectCategory = (catId: number | null) => {
     setSelectedCategoryId(catId);
-    if (!isAuthenticated) {
-      // Client-side filter fallback for unauthenticated preview
-      if (catId === null) {
-        setProducts(FALLBACK_PRODUCTS);
-      } else {
-        setProducts(FALLBACK_PRODUCTS.filter((p) => p.categoryId === catId));
-      }
-    }
   };
 
   const toggleWishlist = (id: number) => {
@@ -466,10 +458,13 @@ export const HomePage: React.FC = () => {
               {/* Status indicator */}
               <div className="mt-3 sm:mt-0 flex items-center gap-2">
                 {!isAuthenticated ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-xs font-semibold border border-amber-200">
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-maroon-900 text-xs font-semibold border border-rose-200 transition-colors"
+                  >
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Sign in to unlock real-time database stock & prices</span>
-                  </div>
+                    <span>Live Atelier Catalog · Sign in to add to bag</span>
+                  </Link>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-maroon-900 text-xs font-semibold border border-rose-200">
                     <Sparkles className="w-3.5 h-3.5 text-rose-700" />

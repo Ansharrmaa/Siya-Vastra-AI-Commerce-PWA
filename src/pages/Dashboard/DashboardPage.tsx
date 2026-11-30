@@ -48,22 +48,25 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#faf8f6] selection:bg-[#881337] selection:text-white">
       <AppHeader />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Welcome Banner */}
-        <div className="bg-gradient-to-r from-rose-950 via-slate-900 to-rose-950 rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden glass-surface-elevated border border-rose-900/20">
+        <div className="bg-gradient-to-r from-[#4c0519] via-[#881337] to-[#3b0716] rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden border border-rose-900/30">
           <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial-gradient from-rose-500/20 to-transparent pointer-events-none" />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-200 text-xs font-semibold backdrop-blur-sm border border-rose-500/30">
                 <Sparkles className="w-3.5 h-3.5 text-rose-300" />
-                <span>Siya Vastra Privé Circle Member</span>
+                <span>
+                  Siya Vastra Privé Circle · {user.role === 'ADMIN' ? 'Administrator' : 'Member'}
+                  {user.id ? ` #${user.id}` : ''}
+                </span>
               </div>
               <h1 className="text-2xl sm:text-4xl font-serif font-bold tracking-tight">
-                Welcome back, {user.fullName}!
+                Welcome back, {user.fullName || user.username}!
               </h1>
               <p className="text-rose-100/80 text-sm max-w-xl font-light">
                 Your Siya Vastra privileged account is active. Manage your bespoke tailoring orders,
@@ -73,10 +76,17 @@ export const DashboardPage: React.FC = () => {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to="/"
+                to="/customerhome"
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#881337] hover:bg-rose-950 text-white font-semibold text-xs transition-all shadow-md active:scale-[0.98]"
               >
                 <span>Shop Heritage Store</span>
+              </Link>
+
+              <Link
+                to="/orders"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs backdrop-blur-sm border border-white/20 transition-all active:scale-[0.98]"
+              >
+                <span>My Orders</span>
               </Link>
 
               <Link
@@ -128,9 +138,12 @@ export const DashboardPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-[11px] uppercase font-semibold text-slate-400 block">
-                    Full Name
+                    Full Name / Username
                   </span>
-                  <span className="text-sm font-semibold text-slate-800">{user.fullName}</span>
+                  <span className="text-sm font-semibold text-slate-800">
+                    {user.fullName || user.username}
+                    {user.fullName && user.fullName !== user.username ? ` (@${user.username})` : ''}
+                  </span>
                 </div>
               </div>
 
@@ -142,7 +155,9 @@ export const DashboardPage: React.FC = () => {
                   <span className="text-[11px] uppercase font-semibold text-slate-400 block">
                     Registered Email
                   </span>
-                  <span className="text-sm font-semibold text-slate-800 break-all">{user.email}</span>
+                  <span className="text-sm font-semibold text-slate-800 break-all">
+                    {user.email || 'Not specified'}
+                  </span>
                 </div>
               </div>
 
@@ -154,7 +169,9 @@ export const DashboardPage: React.FC = () => {
                   <span className="text-[11px] uppercase font-semibold text-slate-400 block">
                     Mobile Number
                   </span>
-                  <span className="text-sm font-semibold text-slate-800">{user.mobileNumber}</span>
+                  <span className="text-sm font-semibold text-slate-800">
+                    {user.mobileNumber || 'Not added yet'}
+                  </span>
                 </div>
               </div>
             </div>

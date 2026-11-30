@@ -6,6 +6,7 @@ class ApiClient {
   private csrfToken: string | null = null;
   private csrfHeaderName: string = 'X-XSRF-TOKEN';
   private csrfPromise: Promise<string | null> | null = null;
+  private csrfChecked: boolean = false;
 
   private getCsrfFromCookie(): string | null {
     if (typeof document === 'undefined') return null;
@@ -18,10 +19,14 @@ class ApiClient {
       const fromCookie = this.getCsrfFromCookie();
       if (fromCookie) {
         this.csrfToken = fromCookie;
+        this.csrfChecked = true;
         return this.csrfToken;
       }
       if (this.csrfToken) {
         return this.csrfToken;
+      }
+      if (this.csrfChecked) {
+        return null;
       }
     }
 
@@ -39,9 +44,10 @@ class ApiClient {
           },
         });
 
+        this.csrfChecked = true;
         if (response.ok) {
           const data: CsrfResponse = await response.json();
-          this.csrfToken = data.token;
+          this.csrfToken = data.token || null;
           if (data.headerName) {
             this.csrfHeaderName = data.headerName;
           }

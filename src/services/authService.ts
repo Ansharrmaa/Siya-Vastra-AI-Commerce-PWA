@@ -54,6 +54,6 @@ export const authService = {
   },
 
   async changePassword(data: ChangePasswordRequest): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/api/v1/auth/change-password', data);
+    return apiClient.post<ApiMessageResponse>('/api/auth/change-password', data);
   },
 };
