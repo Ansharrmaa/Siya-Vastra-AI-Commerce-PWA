@@ -157,6 +157,11 @@ export const OrdersPage: React.FC = () => {
                     <span className="text-xl font-bold font-serif text-[#881337]">
                       {formatCurrency(order.totalAmount)}
                     </span>
+                    {Number(order.discountAmount || 0) > 0 && (
+                      <span className="block text-[10px] font-semibold text-emerald-700">
+                        Saved {formatCurrency(order.discountAmount)} ({order.couponCode || 'PROMO'})
+                      </span>
+                    )}
                   </div>
                 </div>
 

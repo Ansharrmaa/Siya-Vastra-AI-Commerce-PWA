@@ -111,6 +111,12 @@ export const OrderConfirmationPage: React.FC = () => {
                   <span>White-Glove Delivery</span>
                   <span>{Number(order.shippingFee) === 0 ? 'FREE' : `₹${Number(order.shippingFee).toLocaleString('en-IN')}`}</span>
                 </div>
+                {Number(order.discountAmount || 0) > 0 && (
+                  <div className="flex justify-between text-xs text-emerald-700 font-semibold">
+                    <span>Privé Discount {order.couponCode ? `(${order.couponCode})` : ''}</span>
+                    <span>-₹{Number(order.discountAmount).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="pt-2 border-t border-rose-100 flex justify-between font-bold text-base text-[#881337] font-serif">
                   <span>Total</span>
                   <span>₹{Number(order.totalAmount).toLocaleString('en-IN')}</span>

@@ -87,6 +87,8 @@ export interface OrderDTO {
   status: OrderStatus;
   subtotal: number;
   shippingFee: number;
+  couponCode?: string;
+  discountAmount?: number;
   totalAmount: number;
   currency: string;
   shippingName: string;

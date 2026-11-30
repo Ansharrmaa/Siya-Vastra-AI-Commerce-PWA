@@ -15,7 +15,9 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { LiveLocationControl } from '@/components/common/LiveLocationControl';
+import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
+import { couponService, CouponEvaluationDTO } from '@/services/couponService';
 import { productService, ProductDTO } from '@/services/productService';
 import { LiveDeliveryLocation, locationService } from '@/services/locationService';
 import { useCart } from '@/context/CartContext';
@@ -28,6 +30,7 @@ export const CartPage: React.FC = () => {
 
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [suggestedSarees, setSuggestedSarees] = useState<ProductDTO[]>([]);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEvaluationDTO | null>(null);
   const [liveLocation, setLiveLocation] = useState<LiveDeliveryLocation | null>(() =>
     locationService.getSavedLocation()
   );
@@ -35,6 +38,21 @@ export const CartPage: React.FC = () => {
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [addingSuggestedId, setAddingSuggestedId] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const syncCouponForCart = async (nextCart: CartDTO | null) => {
+    const savedCode = appliedCoupon?.code || couponService.getSavedCode();
+    if (!savedCode || !nextCart || nextCart.items.length === 0) {
+      setAppliedCoupon(null);
+      return;
+    }
+    try {
+      const evalRes = await couponService.validateCoupon(savedCode);
+      setAppliedCoupon(evalRes);
+    } catch {
+      couponService.clearSavedCode();
+      setAppliedCoupon(null);
+    }
+  };
 
   // Load cart and curated unique sarees on page mount
   const loadCart = async () => {
@@ -50,6 +68,7 @@ export const CartPage: React.FC = () => {
         productService.getProducts().catch(() => [] as ProductDTO[]),
       ]);
       setCart(cartData);
+      await syncCouponForCart(cartData);
       const richSarees = catalogProducts.filter((p) =>
         /saree|banarasi|patola|paithani|muga|gadwal|kanchipuram|kanjeevaram|drape/i.test(
           `${p.name} ${p.categoryName}`
@@ -77,7 +96,7 @@ export const CartPage: React.FC = () => {
     try {
       const updatedCart = await cartService.updateCart(productId, newQuantity);
       setCart(updatedCart);
-      await refreshCartCount();
+      await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMessage(error.message || 'Failed to update quantity');
@@ -93,7 +112,7 @@ export const CartPage: React.FC = () => {
     try {
       const updatedCart = await cartService.addToCart(productId, 1);
       setCart(updatedCart);
-      await refreshCartCount();
+      await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMessage(error.message || 'Unable to add saree to bag.');
@@ -110,7 +129,7 @@ export const CartPage: React.FC = () => {
     try {
       const updatedCart = await cartService.removeFromCart(productId);
       setCart(updatedCart);
-      await refreshCartCount();
+      await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMessage(error.message || 'Failed to remove item');
@@ -373,10 +392,22 @@ export const CartPage: React.FC = () => {
                     </div>
                   )}
 
+                  {appliedCoupon && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Privé Discount ({appliedCoupon.code})</span>
+                      <span>-₹{Number(appliedCoupon.discountAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+
+                  <CouponBox
+                    appliedCoupon={appliedCoupon}
+                    onCouponChange={setAppliedCoupon}
+                  />
+
                   <div className="pt-3 border-t border-rose-100 flex justify-between items-baseline">
                     <span className="text-base font-bold text-slate-900 font-serif">Grand Total</span>
                     <span className="text-2xl font-bold font-serif text-[#881337]">
-                      ₹{Number(cart.summary.total).toLocaleString('en-IN')}
+                      ₹{Number(appliedCoupon ? appliedCoupon.finalTotal : cart.summary.total).toLocaleString('en-IN')}
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-400 text-right">All taxes and duties included</p>

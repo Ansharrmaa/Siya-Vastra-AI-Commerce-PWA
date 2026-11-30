@@ -25,6 +25,7 @@ export const paymentService = {
     idempotencyKey: string;
     shippingAddress: ShippingAddressRequest;
     returnUrl?: string;
+    couponCode?: string;
   }): Promise<PaymentInitiationResponse> {
     const res = await apiClient.post<ApiWrapper<PaymentInitiationResponse>>('/api/payments/initiate', payload);
     return res.data;

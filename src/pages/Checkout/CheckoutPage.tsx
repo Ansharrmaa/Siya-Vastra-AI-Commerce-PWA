@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { LiveLocationControl } from '@/components/common/LiveLocationControl';
+import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
+import { couponService, CouponEvaluationDTO } from '@/services/couponService';
 import { paymentService } from '@/services/paymentService';
 import { LiveDeliveryLocation, locationService } from '@/services/locationService';
 import { useCart } from '@/context/CartContext';
@@ -54,6 +56,7 @@ export const CheckoutPage: React.FC = () => {
 
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [retryOrder, setRetryOrder] = useState<OrderDTO | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponEvaluationDTO | null>(null);
   const [providers, setProviders] = useState<PaymentProviderInfo[]>([]);
   const [selectedProvider, setSelectedProvider] = useState<PaymentProvider>('RAZORPAY');
   const [isLoading, setIsLoading] = useState(true);
@@ -142,6 +145,16 @@ export const CheckoutPage: React.FC = () => {
             postalCode: existingOrder.postalCode,
             country: existingOrder.country,
           });
+        } else if (cartData.items.length > 0) {
+          const savedCode = couponService.getSavedCode();
+          if (savedCode) {
+            try {
+              const evalRes = await couponService.validateCoupon(savedCode);
+              setAppliedCoupon(evalRes);
+            } catch {
+              couponService.clearSavedCode();
+            }
+          }
         }
       } catch (err) {
         const apiErr = err as ApiError;
@@ -200,11 +213,13 @@ export const CheckoutPage: React.FC = () => {
           idempotencyKey,
           shippingAddress: address,
           returnUrl,
+          couponCode: appliedCoupon?.code,
         });
         setActiveOrderNumber(initRes.orderNumber);
       }
 
       if (initRes.instantConfirmed) {
+        couponService.clearSavedCode();
         await refreshCartCount();
         navigate(`/order-confirmation/${initRes.orderNumber}`);
         return;
@@ -281,6 +296,7 @@ export const CheckoutPage: React.FC = () => {
             providerPaymentId: resp.razorpay_payment_id,
             providerSignature: resp.razorpay_signature,
           });
+          couponService.clearSavedCode();
           await refreshCartCount();
           navigate(`/order-confirmation/${initRes.orderNumber}`);
         } catch (err) {
@@ -348,6 +364,7 @@ export const CheckoutPage: React.FC = () => {
         providerPaymentId: testPayId,
         providerSignature: session.paymentSessionId || '',
       });
+      couponService.clearSavedCode();
       await refreshCartCount();
       navigate(`/order-confirmation/${session.orderNumber}`);
     } catch (err) {
@@ -450,7 +467,13 @@ export const CheckoutPage: React.FC = () => {
   const summaryItems = retryOrder ? retryOrder.items : cart?.items || [];
   const subtotal = retryOrder ? retryOrder.subtotal : cart?.summary.subtotal || 0;
   const shippingFee = retryOrder ? retryOrder.shippingFee : cart?.summary.shipping || 0;
-  const totalAmount = retryOrder ? retryOrder.totalAmount : cart?.summary.total || 0;
+  const discountAmount = retryOrder ? retryOrder.discountAmount || 0 : appliedCoupon?.discountAmount || 0;
+  const discountCode = retryOrder ? retryOrder.couponCode : appliedCoupon?.code;
+  const totalAmount = retryOrder
+    ? retryOrder.totalAmount
+    : appliedCoupon
+    ? appliedCoupon.finalTotal
+    : cart?.summary.total || 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f6]">
@@ -768,6 +791,19 @@ export const CheckoutPage: React.FC = () => {
                       )}
                     </span>
                   </div>
+                  {Number(discountAmount) > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-semibold">
+                      <span>Privé Discount {discountCode ? `(${discountCode})` : ''}</span>
+                      <span>-₹{Number(discountAmount).toLocaleString('en-IN')}</span>
+                    </div>
+                  )}
+                  {!activeOrderNumber && !retryOrder && (
+                    <CouponBox
+                      appliedCoupon={appliedCoupon}
+                      onCouponChange={setAppliedCoupon}
+                      disabled={Boolean(activeOrderNumber)}
+                    />
+                  )}
                   <div className="pt-3 border-t border-rose-100 flex justify-between items-baseline">
                     <span className="text-base font-bold font-serif text-slate-900">Grand Total</span>
                     <span className="text-2xl font-bold font-serif text-[#881337]">
