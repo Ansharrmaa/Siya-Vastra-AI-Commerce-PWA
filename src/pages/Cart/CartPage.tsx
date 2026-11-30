@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { LiveLocationControl } from '@/components/common/LiveLocationControl';
+import { PinServiceabilityWidget } from '@/components/common/PinServiceabilityWidget';
 import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
 import { couponService, CouponEvaluationDTO } from '@/services/couponService';
@@ -413,13 +414,14 @@ export const CartPage: React.FC = () => {
                   <p className="text-[10px] text-slate-400 text-right">All taxes and duties included</p>
                 </div>
 
-                {/* Checkout Button */}
-                <div className="pt-2 border-t border-rose-100/70">
+                {/* Delivery Location, PIN ETA & Checkout Button */}
+                <div className="pt-2 border-t border-rose-100/70 space-y-3">
                   <LiveLocationControl
                     compact
                     location={liveLocation}
                     onLocationChange={setLiveLocation}
                   />
+                  <PinServiceabilityWidget initialPin={liveLocation?.postalCode || ''} />
                 </div>
 
                 <Link

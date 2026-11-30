@@ -89,4 +89,34 @@ export const paymentService = {
     const res = await apiClient.get<ApiWrapper<OrderDTO>>(`/api/orders/${orderNumber}`);
     return res.data;
   },
+
+  async cancelOrder(orderNumber: string): Promise<OrderDTO> {
+    const res = await apiClient.post<ApiWrapper<OrderDTO>>(
+      `/api/orders/${encodeURIComponent(orderNumber)}/cancel`
+    );
+    return res.data;
+  },
+
+  async downloadInvoicePdf(orderNumber: string): Promise<void> {
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+    const resp = await fetch(
+      `${baseUrl}/api/orders/${encodeURIComponent(orderNumber)}/invoice`,
+      {
+        method: 'GET',
+        credentials: 'include',
+      }
+    );
+    if (!resp.ok) {
+      throw new Error('Unable to generate GST invoice PDF.');
+    }
+    const blob = await resp.blob();
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `SiyaVastra-Invoice-${orderNumber}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };

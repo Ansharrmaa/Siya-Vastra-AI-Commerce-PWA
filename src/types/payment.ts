@@ -11,6 +11,13 @@ export type OrderStatus =
   | 'EXPIRED'
   | 'CANCELLED';
 
+export type FulfillmentStatus =
+  | 'CONFIRMED'
+  | 'PACKED'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
 export type PaymentStatus =
   | 'INITIATED'
   | 'PENDING'
@@ -85,6 +92,12 @@ export interface OrderDTO {
   orderNumber: string;
   date?: string;
   status: OrderStatus;
+  fulfillmentStatus?: FulfillmentStatus;
+  cancellable?: boolean;
+  packedAt?: string;
+  shippedAt?: string;
+  deliveredAt?: string;
+  cancelledAt?: string;
   subtotal: number;
   shippingFee: number;
   couponCode?: string;

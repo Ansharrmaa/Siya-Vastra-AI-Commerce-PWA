@@ -1,10 +1,35 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Package, ArrowRight, Calendar, Sparkles } from 'lucide-react';
+import {
+  Package,
+  ArrowRight,
+  Calendar,
+  Sparkles,
+  CheckCircle2,
+  Truck,
+  FileDown,
+  XCircle,
+  Box,
+} from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { paymentService } from '@/services/paymentService';
 import { ApiError } from '@/types/auth';
-import { OrderDTO } from '@/types/payment';
+import { FulfillmentStatus, OrderDTO } from '@/types/payment';
+
+const FULFILLMENT_STEPS: { key: FulfillmentStatus; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { key: 'CONFIRMED', label: 'Confirmed', icon: CheckCircle2 },
+  { key: 'PACKED', label: 'Packed', icon: Box },
+  { key: 'SHIPPED', label: 'Shipped', icon: Truck },
+  { key: 'DELIVERED', label: 'Delivered', icon: Package },
+];
+
+const STAGE_INDEX: Record<FulfillmentStatus, number> = {
+  CONFIRMED: 0,
+  PACKED: 1,
+  SHIPPED: 2,
+  DELIVERED: 3,
+  CANCELLED: -1,
+};
 
 const formatCurrency = (value: number | string | undefined) => {
   const num = Number(value ?? 0);
@@ -35,6 +60,45 @@ export const OrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<OrderDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [downloadingOrder, setDownloadingOrder] = useState<string | null>(null);
+  const [confirmCancelOrder, setConfirmCancelOrder] = useState<string | null>(null);
+  const [cancellingOrder, setCancellingOrder] = useState<string | null>(null);
+
+  const handleDownloadInvoice = async (orderNumber: string) => {
+    setActionNotice(null);
+    setActionError(null);
+    setDownloadingOrder(orderNumber);
+    try {
+      await paymentService.downloadInvoicePdf(orderNumber);
+      setActionNotice(`GST Tax Invoice downloaded for ${orderNumber}.`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setActionError(apiErr.message || `Could not download invoice for ${orderNumber}.`);
+    } finally {
+      setDownloadingOrder(null);
+    }
+  };
+
+  const handleCancelOrder = async (orderNumber: string) => {
+    setActionNotice(null);
+    setActionError(null);
+    setCancellingOrder(orderNumber);
+    try {
+      const updated = await paymentService.cancelOrder(orderNumber);
+      setOrders((prev) =>
+        prev.map((o) => (o.orderNumber === orderNumber ? updated : o))
+      );
+      setConfirmCancelOrder(null);
+      setActionNotice(`Order ${orderNumber} has been cancelled and inventory restored.`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setActionError(apiErr.message || `Could not cancel order ${orderNumber}.`);
+    } finally {
+      setCancellingOrder(null);
+    }
+  };
 
   useEffect(() => {
     paymentService
@@ -79,6 +143,32 @@ export const OrdersPage: React.FC = () => {
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
+
+        {actionNotice && (
+          <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-900 flex items-center justify-between gap-4">
+            <span>{actionNotice}</span>
+            <button
+              type="button"
+              onClick={() => setActionNotice(null)}
+              className="text-xs font-bold text-emerald-700 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {actionError && (
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm font-medium text-red-900 flex items-center justify-between gap-4">
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-xs font-bold text-red-700 hover:underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {loading ? (
           <div className="space-y-6">
@@ -144,7 +234,13 @@ export const OrdersPage: React.FC = () => {
                       <span className="block text-[10px] uppercase font-bold tracking-wider text-slate-400">
                         Status
                       </span>
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span
+                        className={`inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                          order.status === 'CANCELLED'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}
+                      >
                         {order.status}
                       </span>
                     </div>
@@ -218,6 +314,118 @@ export const OrdersPage: React.FC = () => {
                     </tbody>
                   </table>
                 </div>
+
+                {/* Fulfillment Timeline & Self-Service Actions */}
+                {(() => {
+                  const fulfillment: FulfillmentStatus =
+                    order.fulfillmentStatus ||
+                    (order.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED');
+                  const currentStage = STAGE_INDEX[fulfillment] ?? 0;
+                  const canCancel =
+                    order.cancellable ??
+                    (fulfillment === 'CONFIRMED' || fulfillment === 'PACKED');
+
+                  return (
+                    <div className="px-6 py-4 bg-rose-50/20 border-t border-rose-100/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                      {fulfillment === 'CANCELLED' ? (
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2">
+                          <XCircle className="w-4 h-4 flex-shrink-0" />
+                          <span>
+                            Order Cancelled
+                            {order.cancelledAt ? ` on ${formatDate(order.cancelledAt)}` : ''}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto py-1">
+                          {FULFILLMENT_STEPS.map((step, stepIdx) => {
+                            const StepIcon = step.icon;
+                            const isDone = stepIdx <= currentStage;
+                            const isCurrent = stepIdx === currentStage;
+                            return (
+                              <React.Fragment key={step.key}>
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                  <span
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center border transition-colors ${
+                                      isDone
+                                        ? 'bg-[#881337] border-[#881337] text-white'
+                                        : 'bg-white border-rose-200 text-slate-400'
+                                    } ${isCurrent ? 'ring-2 ring-rose-200' : ''}`}
+                                  >
+                                    <StepIcon className="w-3.5 h-3.5" />
+                                  </span>
+                                  <span
+                                    className={`text-xs font-semibold ${
+                                      isDone ? 'text-slate-900' : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {step.label}
+                                  </span>
+                                </div>
+                                {stepIdx < FULFILLMENT_STEPS.length - 1 && (
+                                  <div
+                                    className={`h-0.5 w-5 sm:w-8 flex-shrink-0 rounded-full ${
+                                      stepIdx < currentStage ? 'bg-[#881337]' : 'bg-rose-200'
+                                    }`}
+                                  />
+                                )}
+                              </React.Fragment>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadInvoice(order.orderNumber)}
+                          disabled={downloadingOrder === order.orderNumber}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-200 bg-white text-[#881337] hover:bg-rose-50 transition-colors disabled:opacity-60"
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          <span>
+                            {downloadingOrder === order.orderNumber
+                              ? 'Preparing PDF...'
+                              : 'Download GST Invoice (PDF)'}
+                          </span>
+                        </button>
+
+                        {canCancel && (
+                          confirmCancelOrder === order.orderNumber ? (
+                            <div className="inline-flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl px-2.5 py-1.5">
+                              <span className="text-[11px] font-semibold text-red-800 mr-1">
+                                Cancel order?
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCancelOrder(order.orderNumber)}
+                                disabled={cancellingOrder === order.orderNumber}
+                                className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold hover:bg-red-700 disabled:opacity-60"
+                              >
+                                {cancellingOrder === order.orderNumber ? 'Cancelling...' : 'Confirm Cancel'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCancelOrder(null)}
+                                className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-white"
+                              >
+                                Keep
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelOrder(order.orderNumber)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-red-200 bg-white text-red-700 hover:bg-red-50 transition-colors"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Cancel Order</span>
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </article>
             ))}
           </div>

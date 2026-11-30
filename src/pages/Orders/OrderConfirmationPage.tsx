@@ -1,15 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, Package, MapPin, CreditCard, RefreshCw, ArrowRight } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Package, MapPin, CreditCard, RefreshCw, ArrowRight, FileText, XCircle } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { paymentService } from '@/services/paymentService';
 import { OrderDTO } from '@/types/payment';
+
+const TIMELINE_STEPS = ['CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'] as const;
 
 export const OrderConfirmationPage: React.FC = () => {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const [order, setOrder] = useState<OrderDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadInvoice = async () => {
+    if (!order) return;
+    setIsDownloadingPdf(true);
+    try {
+      await paymentService.downloadInvoicePdf(order.orderNumber);
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     if (!orderNumber) return;
@@ -68,6 +81,20 @@ export const OrderConfirmationPage: React.FC = () => {
                   : 'Payment for this order is incomplete. Your shopping bag remains untouched.'}
               </p>
 
+              {isSuccess && (
+                <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    disabled={isDownloadingPdf}
+                    onClick={handleDownloadInvoice}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-[#881337] border border-rose-200 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>{isDownloadingPdf ? 'Preparing PDF...' : 'Download GST Invoice (PDF)'}</span>
+                  </button>
+                </div>
+              )}
+
               {!isSuccess && (order.status === 'PAYMENT_PENDING' || order.status === 'PAYMENT_FAILED') && (
                 <div className="pt-2">
                   <Link
@@ -80,6 +107,49 @@ export const OrderConfirmationPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Fulfillment Tracking Stepper */}
+            {order.status !== 'PAYMENT_PENDING' && order.status !== 'PAYMENT_FAILED' && (
+              <div className="bg-white rounded-3xl border border-rose-100 p-6">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">
+                  Order Fulfillment Timeline
+                </p>
+                {order.status === 'CANCELLED' || order.fulfillmentStatus === 'CANCELLED' ? (
+                  <div className="flex items-center gap-2 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-2xl px-4 py-3">
+                    <XCircle className="w-4 h-4" />
+                    <span>Order Cancelled — Stock restored & refund initiated if paid online.</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-4 gap-2">
+                    {TIMELINE_STEPS.map((step, idx) => {
+                      const currentIdx = Math.max(
+                        0,
+                        TIMELINE_STEPS.indexOf(
+                          (order.fulfillmentStatus || 'CONFIRMED') as (typeof TIMELINE_STEPS)[number]
+                        )
+                      );
+                      const done = idx <= currentIdx;
+                      return (
+                        <div key={step} className="text-center space-y-1.5">
+                          <div
+                            className={`h-2 rounded-full ${
+                              done ? 'bg-[#881337]' : 'bg-rose-100'
+                            }`}
+                          />
+                          <span
+                            className={`block text-[10px] font-bold tracking-wider ${
+                              done ? 'text-[#881337]' : 'text-slate-400'
+                            }`}
+                          >
+                            {step}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Shipping & Summary */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

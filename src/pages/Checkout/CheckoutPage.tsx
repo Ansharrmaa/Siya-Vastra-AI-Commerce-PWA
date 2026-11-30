@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { LiveLocationControl } from '@/components/common/LiveLocationControl';
+import { PinServiceabilityWidget } from '@/components/common/PinServiceabilityWidget';
 import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
 import { couponService, CouponEvaluationDTO } from '@/services/couponService';
@@ -804,6 +805,7 @@ export const CheckoutPage: React.FC = () => {
                       disabled={Boolean(activeOrderNumber)}
                     />
                   )}
+                  <PinServiceabilityWidget initialPin={address.postalCode} />
                   <div className="pt-3 border-t border-rose-100 flex justify-between items-baseline">
                     <span className="text-base font-bold font-serif text-slate-900">Grand Total</span>
                     <span className="text-2xl font-bold font-serif text-[#881337]">
