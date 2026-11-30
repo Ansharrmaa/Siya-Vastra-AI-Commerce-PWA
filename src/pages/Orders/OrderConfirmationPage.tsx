@@ -145,6 +145,11 @@ export const OrderConfirmationPage: React.FC = () => {
                         <p className="text-xs text-slate-500">
                           ₹{Number(item.unitPrice).toLocaleString('en-IN')} × {item.quantity}
                         </p>
+                        {item.customizationNote && (
+                          <p className="text-[11px] text-[#881337] font-medium mt-0.5">
+                            Tailoring Note: {item.customizationNote}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <span className="text-sm font-bold text-slate-900">

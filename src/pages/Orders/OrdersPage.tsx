@@ -193,6 +193,11 @@ export const OrdersPage: React.FC = () => {
                           </td>
                           <td className="py-4 px-4 text-xs text-slate-500 max-w-xs">
                             <p className="line-clamp-2">{item.description || 'Handcrafted Siya Vastra piece'}</p>
+                            {item.customizationNote && (
+                              <p className="text-[11px] text-[#881337] font-semibold mt-1">
+                                Tailoring: {item.customizationNote}
+                              </p>
+                            )}
                           </td>
                           <td className="py-4 px-4 text-center font-semibold text-slate-800">
                             {item.quantity}

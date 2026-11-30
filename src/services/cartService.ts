@@ -18,10 +18,11 @@ export const cartService = {
   /**
    * Add a product to cart: POST /api/cart/add
    */
-  async addToCart(productId: number, quantity = 1): Promise<CartDTO> {
+  async addToCart(productId: number, quantity = 1, customizationNote?: string): Promise<CartDTO> {
     const response = await apiClient.post<ApiCartResponse>('/api/cart/add', {
       productId,
       quantity,
+      customizationNote: customizationNote?.trim() || undefined,
     });
     return response.data;
   },

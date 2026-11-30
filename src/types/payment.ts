@@ -66,6 +66,7 @@ export interface OrderItemDTO {
   quantity: number;
   lineTotal?: number;
   itemTotal: number;
+  customizationNote?: string;
 }
 
 export interface PaymentAttemptDTO {

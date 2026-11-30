@@ -6,7 +6,7 @@ interface CartContextType {
   cartCount: number;
   itemQuantities: Record<number, number>;
   refreshCartCount: () => Promise<void>;
-  addToCart: (productId: number, quantity?: number) => Promise<void>;
+  addToCart: (productId: number, quantity?: number, customizationNote?: string) => Promise<void>;
   updateCartQuantity: (productId: number, quantity: number) => Promise<void>;
 }
 
@@ -48,8 +48,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshCartCount();
   }, [refreshCartCount]);
 
-  const addToCart = async (productId: number, quantity = 1) => {
-    const updatedCart = await cartService.addToCart(productId, quantity);
+  const addToCart = async (productId: number, quantity = 1, customizationNote?: string) => {
+    const updatedCart = await cartService.addToCart(productId, quantity, customizationNote);
     const map: Record<number, number> = {};
     let total = 0;
     for (const item of updatedCart.items || []) {

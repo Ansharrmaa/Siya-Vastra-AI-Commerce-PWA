@@ -28,9 +28,27 @@ export interface ProductQueryParams {
   sort?: 'default' | 'price_asc' | 'price_desc' | 'newest';
 }
 
-interface ApiListResponse<T> {
+export interface ProductReviewDTO {
+  id: number;
+  authorName: string;
+  rating: number;
+  title?: string;
+  comment: string;
+  verifiedPurchase: boolean;
+  createdAt: string;
+}
+
+export interface ProductReviewsSummaryDTO {
+  averageRating: number;
+  reviewCount: number;
+  verifiedCount: number;
+  currentUserPurchased: boolean;
+  reviews: ProductReviewDTO[];
+}
+
+interface ApiObjectResponse<T> {
   message?: string;
-  data?: T[];
+  data: T;
 }
 
 interface ProductCatalogApiResponse {
@@ -40,6 +58,11 @@ interface ProductCatalogApiResponse {
 }
 
 // ---- API calls ----
+
+interface ApiListResponse<T> {
+  message?: string;
+  data?: T[];
+}
 
 export const productService = {
   /**
@@ -82,5 +105,23 @@ export const productService = {
    */
   async getProductById(id: number): Promise<ProductDTO> {
     return apiClient.get<ProductDTO>(`/api/products/${id}`);
+  },
+
+  async getProductReviews(id: number): Promise<ProductReviewsSummaryDTO> {
+    const res = await apiClient.get<ApiObjectResponse<ProductReviewsSummaryDTO>>(
+      `/api/products/${id}/reviews`
+    );
+    return res.data;
+  },
+
+  async submitProductReview(
+    id: number,
+    payload: { rating: number; title?: string; comment: string }
+  ): Promise<ProductReviewsSummaryDTO> {
+    const res = await apiClient.post<ApiObjectResponse<ProductReviewsSummaryDTO>>(
+      `/api/products/${id}/reviews`,
+      payload
+    );
+    return res.data;
   },
 };

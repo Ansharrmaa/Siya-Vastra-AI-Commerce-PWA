@@ -6,6 +6,7 @@ export interface CartItemDTO {
   quantity: number;
   itemTotal: number;
   stock: number;
+  customizationNote?: string;
 }
 
 export interface OrderSummaryDTO {

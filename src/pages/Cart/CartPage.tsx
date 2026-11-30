@@ -257,6 +257,11 @@ export const CartPage: React.FC = () => {
                           <p className="text-[11px] text-emerald-700 bg-emerald-50 inline-block px-2 py-0.5 rounded font-medium">
                             In Stock ({item.stock} available)
                           </p>
+                          {item.customizationNote && (
+                            <p className="text-[11px] text-[#881337] bg-rose-50 border border-rose-200/70 px-2.5 py-1 rounded-lg font-medium max-w-md">
+                              Tailoring Note: {item.customizationNote}
+                            </p>
+                          )}
                         </div>
                       </div>
 
