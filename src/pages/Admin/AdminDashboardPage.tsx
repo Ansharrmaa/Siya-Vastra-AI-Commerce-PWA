@@ -23,6 +23,7 @@ import {
   Wallet,
   PackageCheck,
   Menu,
+  Truck,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { adminService } from '@/services/adminService';
@@ -30,12 +31,14 @@ import { productService, CategoryDTO } from '@/services/productService';
 import { AdminModal } from '@/components/admin/AdminModal';
 import { AdminBusinessReportDTO, AdminUserDTO } from '@/types/admin';
 import { ApiError } from '@/types/auth';
+import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
 type ModalType =
   | 'ADD_PRODUCT'
   | 'DELETE_PRODUCT'
   | 'VIEW_USER'
   | 'MODIFY_USER'
+  | 'MANAGE_ORDERS'
   | 'DAILY_REPORT'
   | 'MONTHLY_REPORT'
   | 'YEARLY_REPORT'
@@ -107,6 +110,42 @@ export const AdminDashboardPage: React.FC = () => {
   const [reportYear, setReportYear] = useState(String(currentYear));
   const [reportData, setReportData] = useState<AdminBusinessReportDTO | null>(null);
 
+  // Order Fulfillment Manager state
+  const [adminOrders, setAdminOrders] = useState<OrderDTO[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [updatingOrderNum, setUpdatingOrderNum] = useState<string | null>(null);
+
+  const loadAdminOrders = async () => {
+    setOrdersLoading(true);
+    try {
+      const list = await adminService.getOrders();
+      setAdminOrders(list);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setErrorMsg(apiErr.message || 'Unable to load orders.');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  const handleUpdateFulfillment = async (orderNumber: string, target: FulfillmentStatus) => {
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setUpdatingOrderNum(orderNumber);
+    try {
+      const updated = await adminService.updateOrderFulfillment(orderNumber, target);
+      setAdminOrders((prev) =>
+        prev.map((o) => (o.orderNumber === orderNumber ? updated : o))
+      );
+      setSuccessMsg(`Order #${orderNumber} updated to ${target}. Customer notification triggered.`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setErrorMsg(apiErr.message || `Could not update #${orderNumber}.`);
+    } finally {
+      setUpdatingOrderNum(null);
+    }
+  };
+
   const loadExecutiveDashboard = async () => {
     try {
       const [stats, overall, cats] = await Promise.all([
@@ -168,6 +207,8 @@ export const AdminDashboardPage: React.FC = () => {
 
     if (type === 'OVERALL_REPORT') {
       fetchOverallReport();
+    } else if (type === 'MANAGE_ORDERS') {
+      loadAdminOrders();
     } else if (type === 'DAILY_REPORT') {
       adminService.getDailyReport(reportDate).then(setReportData).catch(() => {});
     } else if (type === 'MONTHLY_REPORT') {
@@ -213,6 +254,7 @@ export const AdminDashboardPage: React.FC = () => {
     if (lower.includes('add')) openModal('ADD_PRODUCT');
     else if (lower.includes('del')) openModal('DELETE_PRODUCT');
     else if (lower.includes('mod')) openModal('MODIFY_USER');
+    else if (lower.includes('order') || lower.includes('ship') || lower.includes('pack') || lower.includes('fulfill')) openModal('MANAGE_ORDERS');
     else if (lower.includes('daily')) openModal('DAILY_REPORT');
     else if (lower.includes('month')) openModal('MONTHLY_REPORT');
     else if (lower.includes('year')) openModal('YEARLY_REPORT');
@@ -479,6 +521,13 @@ export const AdminDashboardPage: React.FC = () => {
       group: 'CATALOG',
     },
     {
+      id: 'MANAGE_ORDERS',
+      title: 'Order Fulfillment',
+      desc: 'Advance orders across Confirmed, Packed, Shipped, and Delivered',
+      icon: <Truck className="w-5 h-5" />,
+      group: 'CATALOG',
+    },
+    {
       id: 'VIEW_USER',
       title: 'View User Details',
       desc: 'Inspect customer or admin account metadata by user ID',
@@ -525,6 +574,7 @@ export const AdminDashboardPage: React.FC = () => {
   const modalTitleMap: Record<Exclude<ModalType, null>, string> = {
     ADD_PRODUCT: 'Add New Product',
     DELETE_PRODUCT: 'Delete Product',
+    MANAGE_ORDERS: 'Order Fulfillment & Dispatch',
     VIEW_USER: 'View User Details',
     MODIFY_USER: 'Modify User Account',
     DAILY_REPORT: 'Daily Business Report',
@@ -1663,6 +1713,110 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                   </>
                 )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* MODAL: ORDER FULFILLMENT MANAGER */}
+        {activeModal === 'MANAGE_ORDERS' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">
+                Select any fulfillment stage to update customer timelines and trigger shipment email alerts.
+              </p>
+              <button
+                type="button"
+                onClick={loadAdminOrders}
+                disabled={ordersLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs font-bold text-[#881337] hover:bg-rose-50 disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${ordersLoading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {ordersLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="h-24 rounded-2xl bg-rose-50/40 border border-rose-100 animate-pulse" />
+                ))}
+              </div>
+            ) : adminOrders.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm font-semibold text-slate-600">
+                No orders found.
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                {adminOrders.map((ord) => {
+                  const stage: FulfillmentStatus =
+                    ord.fulfillmentStatus ||
+                    (ord.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED');
+                  const isCancelled = stage === 'CANCELLED' || ord.status === 'CANCELLED';
+                  const stages: FulfillmentStatus[] = ['CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
+
+                  return (
+                    <div
+                      key={ord.orderNumber}
+                      className="p-4 rounded-2xl border border-rose-100 bg-[#faf8f6] space-y-3"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-bold text-slate-900">
+                              #{ord.orderNumber}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                                isCancelled
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {stage}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {ord.shippingName || 'Customer'} • {ord.city || 'India'} ({ord.postalCode || 'N/A'}) • {ord.items?.length || 0} item(s)
+                          </p>
+                        </div>
+
+                        <div className="text-right">
+                          <span className="text-sm font-serif font-extrabold text-[#881337]">
+                            {formatCurrency(ord.totalAmount)}
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            {ord.status}
+                          </span>
+                        </div>
+                      </div>
+
+                      {!isCancelled && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-rose-100/80">
+                          {stages.map((targetStage) => {
+                            const active = stage === targetStage;
+                            const busy = updatingOrderNum === ord.orderNumber;
+                            return (
+                              <button
+                                key={targetStage}
+                                type="button"
+                                disabled={active || busy}
+                                onClick={() => handleUpdateFulfillment(ord.orderNumber, targetStage)}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                                  active
+                                    ? 'bg-[#881337] text-white cursor-default'
+                                    : 'bg-white border border-rose-200 text-slate-700 hover:bg-rose-50 hover:text-[#881337]'
+                                } disabled:opacity-70`}
+                              >
+                                {busy && !active ? '...' : targetStage}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

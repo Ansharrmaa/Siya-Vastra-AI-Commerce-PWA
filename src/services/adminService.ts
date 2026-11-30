@@ -6,6 +6,7 @@ import {
   AdminProductDTO,
   AdminUserDTO,
 } from '@/types/admin';
+import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
 interface ApiWrapper<T> {
   message: string;
@@ -65,6 +66,22 @@ export const adminService = {
 
   async getOverallReport(): Promise<AdminBusinessReportDTO> {
     const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>('/admin/reports/overall');
+    return res.data;
+  },
+
+  async getOrders(): Promise<OrderDTO[]> {
+    const res = await apiClient.get<ApiWrapper<OrderDTO[]>>('/admin/orders');
+    return res.data || [];
+  },
+
+  async updateOrderFulfillment(orderNumber: string, status: FulfillmentStatus): Promise<OrderDTO> {
+    const res = await apiClient.request<ApiWrapper<OrderDTO>>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/fulfillment`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ status }),
+      }
+    );
     return res.data;
   },
 };
