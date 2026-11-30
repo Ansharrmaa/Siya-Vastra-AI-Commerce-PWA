@@ -8,9 +8,11 @@ import {
   KeyRound,
   Sparkles,
   Package,
+  Heart,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useWishlist } from '@/context/WishlistContext';
 
 interface AppHeaderProps {
   cartCount?: number;
@@ -23,6 +25,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 }) => {
   const { user, isAuthenticated, logout } = useAuth();
   const { cartCount: contextCartCount } = useCart();
+  const { wishlistCount } = useWishlist();
   const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -68,8 +71,24 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </div>
         </Link>
 
-        {/* Right Section: Cart Icon + Profile Dropdown or Auth Actions */}
+        {/* Right Section: Wishlist + Cart Icon + Profile Dropdown or Auth Actions */}
         <div className="flex items-center gap-3 sm:gap-4">
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => navigate('/wishlist')}
+              className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors border border-rose-100 shadow-sm cursor-pointer"
+              aria-label="View Saved Wishlist"
+            >
+              <Heart className="w-5 h-5 text-slate-800" />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center shadow-md">
+                  {wishlistCount > 99 ? '99+' : wishlistCount}
+                </span>
+              )}
+            </button>
+          )}
+
           {/* Cart Icon — Navigates to /cart per ARCHITECTURE.md */}
           <button
             type="button"
@@ -139,6 +158,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     >
                       <Package className="w-4 h-4 text-slate-500" />
                       <span>Orders</span>
+                    </Link>
+
+                    <Link
+                      to="/wishlist"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Heart className="w-4 h-4 text-slate-500" />
+                        <span>Saved Wishlist</span>
+                      </span>
+                      {wishlistCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-[#881337] text-[10px] font-bold">
+                          {wishlistCount}
+                        </span>
+                      )}
                     </Link>
 
                     <Link

@@ -9,6 +9,8 @@ import { ResetPasswordPage } from '@/pages/ResetPassword/ResetPasswordPage';
 import { DashboardPage } from '@/pages/Dashboard/DashboardPage';
 import { ChangePasswordPage } from '@/pages/ChangePassword/ChangePasswordPage';
 import { HomePage } from '@/pages/Home/HomePage';
+import { ProductDetailPage } from '@/pages/Products/ProductDetailPage';
+import { WishlistPage } from '@/pages/Wishlist/WishlistPage';
 import { CartPage } from '@/pages/Cart/CartPage';
 import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
 import { OrderConfirmationPage } from '@/pages/Orders/OrderConfirmationPage';
@@ -18,9 +20,20 @@ import { AdminDashboardPage } from '@/pages/Admin/AdminDashboardPage';
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      {/* Home Page — Luxury E-Commerce Storefront */}
+      {/* Home Page & Product Details — Luxury E-Commerce Storefront */}
       <Route path="/" element={<HomePage />} />
       <Route path="/customerhome" element={<HomePage />} />
+      <Route path="/products/:id" element={<ProductDetailPage />} />
+
+      {/* Protected Wishlist */}
+      <Route
+        path="/wishlist"
+        element={
+          <ProtectedRoute>
+            <WishlistPage />
+          </ProtectedRoute>
+        }
+      />
 
       {/* Cart & Checkout Pages */}
       <Route path="/cart" element={<CartPage />} />
