@@ -62,6 +62,8 @@ export const CheckoutPage: React.FC = () => {
   const [activeOrderNumber, setActiveOrderNumber] = useState<string | null>(retryOrderNumberParam);
   const [razorpayTestSession, setRazorpayTestSession] = useState<PaymentInitiationResponse | null>(null);
   const [testPaymentMethod, setTestPaymentMethod] = useState<'UPI' | 'CARD' | 'NETBANKING'>('UPI');
+  const [testUpiVpa, setTestUpiVpa] = useState<string>('success@razorpay');
+  const [testBank, setTestBank] = useState<string>('HDFC Bank');
   const [paymentError, setPaymentError] = useState<{
     message: string;
     code?: string;
@@ -204,7 +206,7 @@ export const CheckoutPage: React.FC = () => {
 
       if (initRes.instantConfirmed) {
         await refreshCartCount();
-        navigate('/orders');
+        navigate(`/order-confirmation/${initRes.orderNumber}`);
         return;
       }
 
@@ -280,7 +282,7 @@ export const CheckoutPage: React.FC = () => {
             providerSignature: resp.razorpay_signature,
           });
           await refreshCartCount();
-          navigate('/orders');
+          navigate(`/order-confirmation/${initRes.orderNumber}`);
         } catch (err) {
           const apiErr = err as ApiError;
           setPaymentError({
@@ -330,6 +332,10 @@ export const CheckoutPage: React.FC = () => {
 
   const handleRazorpayTestSuccess = async () => {
     if (!razorpayTestSession) return;
+    if (testPaymentMethod === 'UPI' && testUpiVpa.trim().toLowerCase().includes('fail')) {
+      await handleRazorpayTestFailure(false);
+      return;
+    }
     const session = razorpayTestSession;
     setRazorpayTestSession(null);
     setIsProcessing(true);
@@ -343,7 +349,7 @@ export const CheckoutPage: React.FC = () => {
         providerSignature: session.paymentSessionId || '',
       });
       await refreshCartCount();
-      navigate('/orders');
+      navigate(`/order-confirmation/${session.orderNumber}`);
     } catch (err) {
       const apiErr = err as ApiError;
       setPaymentError({
@@ -671,13 +677,16 @@ export const CheckoutPage: React.FC = () => {
                 <div className="space-y-3">
                   {providers.map((p) => {
                     const isSelected = selectedProvider === p.provider;
+                    const isDisabled = !p.configured;
                     return (
                       <label
                         key={p.provider}
-                        className={`flex items-start justify-between gap-4 p-4 rounded-2xl border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-[#881337] bg-rose-50/40 ring-1 ring-[#881337]'
-                            : 'border-slate-200 hover:border-rose-300 bg-white'
+                        className={`flex items-start justify-between gap-4 p-4 rounded-2xl border transition-all ${
+                          isDisabled
+                            ? 'border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed'
+                            : isSelected
+                            ? 'border-[#881337] bg-rose-50/40 ring-1 ring-[#881337] cursor-pointer'
+                            : 'border-slate-200 hover:border-rose-300 bg-white cursor-pointer'
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -685,8 +694,9 @@ export const CheckoutPage: React.FC = () => {
                             type="radio"
                             name="paymentProvider"
                             value={p.provider}
+                            disabled={isDisabled}
                             checked={isSelected}
-                            onChange={() => setSelectedProvider(p.provider)}
+                            onChange={() => !isDisabled && setSelectedProvider(p.provider)}
                             className="mt-1 accent-[#881337]"
                           />
                           <div>
@@ -695,6 +705,11 @@ export const CheckoutPage: React.FC = () => {
                               <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
                                 {p.badge}
                               </span>
+                              {p.provider === 'RAZORPAY' && p.configured && (
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  Active Test Gateway
+                                </span>
+                              )}
                               {!p.configured && (
                                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                                   API Keys Needed in .env
@@ -836,11 +851,20 @@ export const CheckoutPage: React.FC = () => {
             </div>
 
             <div className="p-6 space-y-5">
-              <div className="text-xs text-slate-500 bg-blue-50/60 border border-blue-100 rounded-xl p-3">
-                Test Order ID: <strong className="text-slate-800">{razorpayTestSession.providerOrderId}</strong>
+              <div className="text-xs text-slate-600 bg-blue-50/60 border border-blue-100 rounded-xl p-3 space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Test Order ID:</span>
+                  <strong className="text-slate-900 font-mono">{razorpayTestSession.providerOrderId}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Paying as:</span>
+                  <strong className="text-slate-800">
+                    {address.fullName || user?.username || 'Patron'} · {address.phone || '—'}
+                  </strong>
+                </div>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <label className="block text-xs font-bold text-slate-700">
                   Select Test Payment Instrument
                 </label>
@@ -860,11 +884,61 @@ export const CheckoutPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-slate-500 pt-1">
-                  {testPaymentMethod === 'UPI' && 'Test VPA: success@razorpay'}
-                  {testPaymentMethod === 'CARD' && 'Test Visa: 4111 •••• •••• 1111 (CVV 123)'}
-                  {testPaymentMethod === 'NETBANKING' && 'Test Bank: HDFC Retail Sandbox'}
-                </p>
+
+                {testPaymentMethod === 'UPI' && (
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>Test UPI ID (VPA)</span>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTestUpiVpa('success@razorpay')}
+                          className="text-emerald-700 font-semibold hover:underline cursor-pointer"
+                        >
+                          Use success@razorpay
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTestUpiVpa('failure@razorpay')}
+                          className="text-red-700 font-semibold hover:underline cursor-pointer"
+                        >
+                          Use failure@razorpay
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="text"
+                      value={testUpiVpa}
+                      onChange={(e) => setTestUpiVpa(e.target.value)}
+                      placeholder="success@razorpay"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:border-[#072654]"
+                    />
+                  </div>
+                )}
+
+                {testPaymentMethod === 'CARD' && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 space-y-1">
+                    <div className="font-semibold text-slate-800">Razorpay Sandbox Test Card</div>
+                    <div className="font-mono">Card: 4111 1111 1111 1111 · Exp: 12/29 · CVV: 123</div>
+                    <div>3DS OTP: Auto-verified in Razorpay Test Mode</div>
+                  </div>
+                )}
+
+                {testPaymentMethod === 'NETBANKING' && (
+                  <div className="space-y-1.5 pt-1">
+                    <label className="block text-[11px] text-slate-500">Choose Sandbox Bank</label>
+                    <select
+                      value={testBank}
+                      onChange={(e) => setTestBank(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#072654]"
+                    >
+                      <option value="HDFC Bank">HDFC Retail Sandbox</option>
+                      <option value="ICICI Bank">ICICI Corporate & Retail Sandbox</option>
+                      <option value="State Bank of India">SBI Sandbox</option>
+                      <option value="Axis Bank">Axis Bank Sandbox</option>
+                    </select>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2.5 pt-2">
@@ -873,7 +947,11 @@ export const CheckoutPage: React.FC = () => {
                   onClick={handleRazorpayTestSuccess}
                   className="w-full py-3.5 rounded-xl bg-[#072654] hover:bg-[#0b3575] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
                 >
-                  Pay ₹{Number(razorpayTestSession.amount).toLocaleString('en-IN')} (Simulate Success)
+                  {testPaymentMethod === 'UPI'
+                    ? `Verify & Pay ₹${Number(razorpayTestSession.amount).toLocaleString('en-IN')} (${testUpiVpa || 'UPI'})`
+                    : testPaymentMethod === 'NETBANKING'
+                    ? `Pay ₹${Number(razorpayTestSession.amount).toLocaleString('en-IN')} via ${testBank}`
+                    : `Pay ₹${Number(razorpayTestSession.amount).toLocaleString('en-IN')} (Razorpay Test)`}
                 </button>
 
                 <div className="grid grid-cols-2 gap-2.5">
