@@ -24,17 +24,21 @@ import {
   PackageCheck,
   Menu,
   Truck,
+  Pencil,
+  AlertTriangle,
+  Upload,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { adminService } from '@/services/adminService';
 import { productService, CategoryDTO } from '@/services/productService';
 import { AdminModal } from '@/components/admin/AdminModal';
-import { AdminBusinessReportDTO, AdminUserDTO } from '@/types/admin';
+import { AdminBusinessReportDTO, AdminProductDTO, AdminUserDTO } from '@/types/admin';
 import { ApiError } from '@/types/auth';
 import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
 type ModalType =
   | 'ADD_PRODUCT'
+  | 'EDIT_PRODUCT'
   | 'DELETE_PRODUCT'
   | 'VIEW_USER'
   | 'MODIFY_USER'
@@ -114,6 +118,84 @@ export const AdminDashboardPage: React.FC = () => {
   const [adminOrders, setAdminOrders] = useState<OrderDTO[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [updatingOrderNum, setUpdatingOrderNum] = useState<string | null>(null);
+  const [inlineNotice, setInlineNotice] = useState<string | null>(null);
+
+  // Admin Catalog & Edit Product state
+  const [adminProducts, setAdminProducts] = useState<AdminProductDTO[]>([]);
+  const [lowStockProducts, setLowStockProducts] = useState<AdminProductDTO[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [editProdId, setEditProdId] = useState<number | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editStock, setEditStock] = useState('');
+  const [editCategory, setEditCategory] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+
+  const openEditProductModal = (prod: AdminProductDTO) => {
+    setMobileSidebarOpen(false);
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setEditProdId(prod.id);
+    setEditName(prod.name);
+    setEditDesc(prod.description || '');
+    setEditPrice(String(prod.price));
+    setEditStock(String(prod.stock));
+    setEditCategory(prod.categoryName || '');
+    setEditImageUrl(prod.imageUrls?.[0] || '');
+    setActiveModal('EDIT_PRODUCT');
+  };
+
+  const handleImageFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'ADD' | 'EDIT'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setErrorMsg(null);
+    try {
+      const uploadedUrl = await adminService.uploadProductImage(file);
+      if (target === 'ADD') {
+        setPImageUrl(uploadedUrl);
+      } else {
+        setEditImageUrl(uploadedUrl);
+      }
+      setSuccessMsg(`Image uploaded (${uploadedUrl}). Save changes to apply.`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setErrorMsg(apiErr.message || 'Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUpdateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editProdId) return;
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const updated = await adminService.updateProduct(editProdId, {
+        name: editName,
+        description: editDesc,
+        price: Number(editPrice),
+        stock: Number(editStock),
+        category: editCategory,
+        imageUrl: editImageUrl,
+      });
+      setSuccessMsg(`Updated "${updated.name}" (Stock: ${updated.stock}, Price: ₹${updated.price}).`);
+      await loadExecutiveDashboard();
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const details = apiErr.fieldErrors ? Object.values(apiErr.fieldErrors).join(', ') : '';
+      setErrorMsg(details || apiErr.message || 'Failed to update product.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const loadAdminOrders = async () => {
     setOrdersLoading(true);
@@ -131,13 +213,16 @@ export const AdminDashboardPage: React.FC = () => {
   const handleUpdateFulfillment = async (orderNumber: string, target: FulfillmentStatus) => {
     setSuccessMsg(null);
     setErrorMsg(null);
+    setInlineNotice(null);
     setUpdatingOrderNum(orderNumber);
     try {
       const updated = await adminService.updateOrderFulfillment(orderNumber, target);
       setAdminOrders((prev) =>
         prev.map((o) => (o.orderNumber === orderNumber ? updated : o))
       );
-      setSuccessMsg(`Order #${orderNumber} updated to ${target}. Customer notification triggered.`);
+      const msg = `Order #${orderNumber} updated to ${target}. Customer notification triggered.`;
+      setSuccessMsg(msg);
+      setInlineNotice(msg);
     } catch (err) {
       const apiErr = err as ApiError;
       setErrorMsg(apiErr.message || `Could not update #${orderNumber}.`);
@@ -148,10 +233,13 @@ export const AdminDashboardPage: React.FC = () => {
 
   const loadExecutiveDashboard = async () => {
     try {
-      const [stats, overall, cats] = await Promise.all([
+      const [stats, overall, cats, ords, prods, lowStock] = await Promise.all([
         adminService.getDashboardStats(),
         adminService.getOverallReport(),
         productService.getCategories(),
+        adminService.getOrders().catch(() => [] as OrderDTO[]),
+        adminService.getProducts().catch(() => [] as AdminProductDTO[]),
+        adminService.getLowStockProducts(5).catch(() => [] as AdminProductDTO[]),
       ]);
       setDashStats({
         totalUsers: Number(stats.totalUsers ?? 0),
@@ -161,6 +249,9 @@ export const AdminDashboardPage: React.FC = () => {
       setOverallSummary(overall);
       setChartReport(overall);
       setCategories(cats);
+      setAdminOrders(ords);
+      setAdminProducts(prods);
+      setLowStockProducts(lowStock);
     } catch {
       // Errors surfaced in UI if session invalid
     }
@@ -573,6 +664,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const modalTitleMap: Record<Exclude<ModalType, null>, string> = {
     ADD_PRODUCT: 'Add New Product',
+    EDIT_PRODUCT: 'Edit Couture Product',
     DELETE_PRODUCT: 'Delete Product',
     MANAGE_ORDERS: 'Order Fulfillment & Dispatch',
     VIEW_USER: 'View User Details',
@@ -1279,6 +1371,258 @@ export const AdminDashboardPage: React.FC = () => {
               </button>
             </div>
           </section>
+
+          {/* ROW 4: Live Low-Stock Alerts (stock <= 5) & Catalog Editor */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Low-Stock Alerts Card */}
+            <div className="lg:col-span-4 glass-surface-elevated rounded-3xl p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+                      <AlertTriangle className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h2 className="text-base font-serif font-bold text-slate-900">Low-Stock Alerts</h2>
+                      <p className="text-[11px] text-slate-500">SKUs at or below 5 units</p>
+                    </div>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
+                    {lowStockProducts.length} Alert{lowStockProducts.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                {lowStockProducts.length === 0 ? (
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
+                    All active couture SKUs are well stocked above 5 units.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    {lowStockProducts.map((p) => (
+                      <div
+                        key={p.id}
+                        className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 truncate">{p.name}</p>
+                          <p className="text-[11px] font-semibold text-amber-900 mt-0.5">
+                            {p.stock === 0 ? 'Out of stock' : `Only ${p.stock} left`} • #{p.id}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openEditProductModal(p)}
+                          className="px-2.5 py-1.5 rounded-xl bg-white border border-amber-300 text-[11px] font-bold text-[#881337] hover:bg-rose-50 flex-shrink-0 cursor-pointer"
+                        >
+                          Restock
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Catalog Inventory & Quick Editor */}
+            <div className="lg:col-span-8 glass-surface-elevated rounded-3xl p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="text-base font-serif font-bold text-slate-900">
+                    Catalog Inventory & Quick Editor
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Update pricing, stock counts, descriptions, or upload new imagery for active designs
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openModal('ADD_PRODUCT')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl btn-maroon-solid text-xs font-bold cursor-pointer"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>New Design</span>
+                </button>
+              </div>
+
+              <div className="overflow-x-auto max-h-72 overflow-y-auto border border-rose-100 rounded-2xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-rose-50/90 backdrop-blur-sm border-b border-rose-100 text-[10px] uppercase tracking-wider text-slate-600">
+                    <tr>
+                      <th className="py-2.5 px-4 font-bold">Product</th>
+                      <th className="py-2.5 px-3 font-bold">Category</th>
+                      <th className="py-2.5 px-3 font-bold text-right">Price</th>
+                      <th className="py-2.5 px-3 font-bold text-center">Stock</th>
+                      <th className="py-2.5 px-4 font-bold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rose-100/70 bg-white">
+                    {adminProducts.map((p) => (
+                      <tr key={p.id} className="hover:bg-rose-50/30">
+                        <td className="py-2.5 px-4">
+                          <div className="flex items-center gap-2.5">
+                            {p.imageUrls?.[0] && (
+                              <img
+                                src={p.imageUrls[0]}
+                                alt={p.name}
+                                className="w-8 h-9 rounded-lg object-cover border border-rose-100 flex-shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <span className="font-semibold text-slate-900 block truncate max-w-[200px]">
+                                {p.name}
+                              </span>
+                              <span className="text-[10px] text-slate-400">ID #{p.id}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600">{p.categoryName}</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-[#881337] whitespace-nowrap">
+                          {formatCurrency(p.price)}
+                        </td>
+                        <td className="py-2.5 px-3 text-center">
+                          <span
+                            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              p.stock <= 5
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {p.stock}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditProductModal(p)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 text-[#881337] font-bold hover:bg-rose-50 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          {/* ROW 5: Live Orders & Fulfillment Table */}
+          <section className="glass-surface-elevated rounded-3xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-base font-serif font-bold text-slate-900">
+                  Live Orders & Fulfillment Dispatch
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Manage recent customer orders directly across Confirmed → Packed → Shipped → Delivered
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadAdminOrders}
+                disabled={ordersLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs font-bold text-[#881337] hover:bg-rose-50 cursor-pointer disabled:opacity-60"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${ordersLoading ? 'animate-spin' : ''}`} />
+                <span>Refresh Orders</span>
+              </button>
+            </div>
+
+            {inlineNotice && (
+              <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center justify-between">
+                <span>{inlineNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setInlineNotice(null)}
+                  className="text-[11px] font-bold text-emerald-700 hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {adminOrders.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-500">
+                No recent orders available yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-rose-100 rounded-2xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-rose-50/70 border-b border-rose-100 text-[10px] uppercase tracking-wider text-slate-600">
+                    <tr>
+                      <th className="py-3 px-4 font-bold">Order #</th>
+                      <th className="py-3 px-3 font-bold">Customer & Destination</th>
+                      <th className="py-3 px-3 font-bold text-right">Total</th>
+                      <th className="py-3 px-3 font-bold text-center">Stage</th>
+                      <th className="py-3 px-4 font-bold text-right">Update Fulfillment</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rose-100/70 bg-white">
+                    {adminOrders.slice(0, 10).map((ord) => {
+                      const stage: FulfillmentStatus =
+                        ord.fulfillmentStatus ||
+                        (ord.status === 'CANCELLED' ? 'CANCELLED' : 'CONFIRMED');
+                      const isCancelled = stage === 'CANCELLED' || ord.status === 'CANCELLED';
+                      const stages: FulfillmentStatus[] = ['CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED'];
+                      return (
+                        <tr key={`live-${ord.orderNumber}`} className="hover:bg-rose-50/20">
+                          <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                            #{ord.orderNumber}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600">
+                            {ord.shippingName || 'Patron'} • {ord.city || 'India'} ({ord.postalCode || 'N/A'})
+                          </td>
+                          <td className="py-3 px-3 text-right font-bold text-[#881337] whitespace-nowrap">
+                            {formatCurrency(ord.totalAmount)}
+                          </td>
+                          <td className="py-3 px-3 text-center">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
+                                isCancelled
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {stage}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {isCancelled ? (
+                              <span className="text-[11px] font-semibold text-slate-400">Cancelled</span>
+                            ) : (
+                              <div className="inline-flex flex-wrap justify-end gap-1">
+                                {stages.map((targetStage) => {
+                                  const active = stage === targetStage;
+                                  const busy = updatingOrderNum === ord.orderNumber;
+                                  return (
+                                    <button
+                                      key={`${ord.orderNumber}-${targetStage}`}
+                                      type="button"
+                                      disabled={active || busy}
+                                      onClick={() => handleUpdateFulfillment(ord.orderNumber, targetStage)}
+                                      className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                                        active
+                                          ? 'bg-[#881337] text-white cursor-default'
+                                          : 'bg-white border border-rose-200 text-slate-700 hover:bg-rose-50 hover:text-[#881337] cursor-pointer'
+                                      } disabled:opacity-65`}
+                                    >
+                                      {targetStage}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </main>
       </div>
 
@@ -1356,14 +1700,36 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Image URL *</label>
-              <input
-                type="url"
-                value={pImageUrl}
-                onChange={(e) => setPImageUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
-              />
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Product Image URL or Upload File *
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={pImageUrl}
+                  onChange={(e) => setPImageUrl(e.target.value)}
+                  placeholder="https://... or upload an image file"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+                />
+                <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-[#881337] hover:bg-rose-100 cursor-pointer whitespace-nowrap">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingImage}
+                    onChange={(e) => handleImageFileUpload(e, 'ADD')}
+                  />
+                </label>
+              </div>
+              {pImageUrl && (
+                <img
+                  src={pImageUrl}
+                  alt="Preview"
+                  className="mt-2 h-16 w-16 object-cover rounded-xl border border-rose-100"
+                />
+              )}
             </div>
 
             <button
@@ -1372,6 +1738,109 @@ export const AdminDashboardPage: React.FC = () => {
               className="w-full btn-maroon-solid py-3 rounded-2xl text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {submitting ? 'Publishing...' : 'Add Product'}
+            </button>
+          </form>
+        )}
+
+        {/* 1B. EDIT PRODUCT FORM */}
+        {activeModal === 'EDIT_PRODUCT' && (
+          <form onSubmit={handleUpdateProduct} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Product Name *</label>
+              <input
+                type="text"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Description *</label>
+              <textarea
+                rows={3}
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Price (₹) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={editPrice}
+                  onChange={(e) => setEditPrice(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Stock *</label>
+                <input
+                  type="number"
+                  value={editStock}
+                  onChange={(e) => setEditStock(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+              <input
+                list="category-options"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Product Image URL or Upload File
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={editImageUrl}
+                  onChange={(e) => setEditImageUrl(e.target.value)}
+                  placeholder="https://... or upload an image file"
+                  className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
+                />
+                <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-[#881337] hover:bg-rose-100 cursor-pointer whitespace-nowrap">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingImage ? 'Uploading...' : 'Upload Image'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingImage}
+                    onChange={(e) => handleImageFileUpload(e, 'EDIT')}
+                  />
+                </label>
+              </div>
+              {editImageUrl && (
+                <img
+                  src={editImageUrl}
+                  alt="Preview"
+                  className="mt-2 h-16 w-16 object-cover rounded-xl border border-rose-100"
+                />
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full btn-maroon-solid py-3 rounded-2xl text-sm font-semibold cursor-pointer disabled:opacity-60"
+            >
+              {submitting ? 'Saving Changes...' : 'Save Product Changes'}
             </button>
           </form>
         )}

@@ -4,6 +4,7 @@ import {
   AdminBusinessReportDTO,
   AdminModifyUserRequest,
   AdminProductDTO,
+  AdminUpdateProductRequest,
   AdminUserDTO,
 } from '@/types/admin';
 import { FulfillmentStatus, OrderDTO } from '@/types/payment';
@@ -21,6 +22,42 @@ export const adminService = {
   async addProduct(payload: AdminAddProductRequest): Promise<AdminProductDTO> {
     const res = await apiClient.post<ApiWrapper<AdminProductDTO>>('/admin/products', payload);
     return res.data;
+  },
+
+  async getProducts(): Promise<AdminProductDTO[]> {
+    const res = await apiClient.get<ApiWrapper<AdminProductDTO[]>>('/admin/products');
+    return res.data || [];
+  },
+
+  async getLowStockProducts(threshold = 5): Promise<AdminProductDTO[]> {
+    const res = await apiClient.get<ApiWrapper<AdminProductDTO[]>>(
+      `/admin/products/low-stock?threshold=${threshold}`
+    );
+    return res.data || [];
+  },
+
+  async updateProduct(productId: number, payload: AdminUpdateProductRequest): Promise<AdminProductDTO> {
+    const res = await apiClient.request<ApiWrapper<AdminProductDTO>>(
+      `/admin/products/${productId}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  },
+
+  async uploadProductImage(file: File): Promise<string> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await apiClient.request<ApiWrapper<{ imageUrl: string }>>(
+      '/admin/products/upload-image',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+    return res.data.imageUrl;
   },
 
   async deleteProduct(productId: number): Promise<string> {

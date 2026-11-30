@@ -8,6 +8,17 @@ export interface AdminAddProductRequest {
   imageUrl: string;
 }
 
+export interface AdminUpdateProductRequest {
+  name: string;
+  description: string;
+  price: number;
+  stock: number;
+  categoryId?: number;
+  category?: string;
+  imageUrl?: string;
+  imageUrls?: string[];
+}
+
 export interface AdminProductDTO {
   id: number;
   name: string;

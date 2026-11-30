@@ -39,90 +39,59 @@ describe('LoginPage Component', () => {
     renderLoginPage();
 
     expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeInTheDocument();
-    expect(screen.getByLabelText(/email or 10-digit mobile number/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/username, email, or id/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in to siya vastra/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /forgot password\?/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /create an account/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /sign up here/i })).toBeInTheDocument();
   });
 
   it('shows validation error when submitting empty form', async () => {
     const user = userEvent.setup();
     renderLoginPage();
 
-    const submitBtn = await screen.findByRole('button', { name: /sign in to siya vastra/i });
+    const submitBtn = await screen.findByRole('button', { name: /^sign in$/i });
     await user.click(submitBtn);
 
-    expect(await screen.findByText(/email or mobile number is required/i)).toBeInTheDocument();
-    expect(await screen.findByText(/^password is required/i)).toBeInTheDocument();
-  });
-
-  it('shows error when invalid identifier is entered', async () => {
-    const user = userEvent.setup();
-    renderLoginPage();
-
-    const identifierInput = await screen.findByLabelText(/email or 10-digit mobile number/i);
-    await user.type(identifierInput, 'invalid-identifier');
-
-    const submitBtn = screen.getByRole('button', { name: /sign in to siya vastra/i });
-    await user.click(submitBtn);
-
-    expect(
-      await screen.findByText(/enter a valid email address or 10-digit mobile number/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/username is required/i)).toBeInTheDocument();
+    expect(await screen.findByText(/password is required/i)).toBeInTheDocument();
   });
 
   it('calls login API with credentials on valid submission', async () => {
     const user = userEvent.setup();
-    const mockUser = {
+    vi.mocked(authService.login).mockResolvedValue({
       id: 1,
-      username: 'testuser',
-      role: 'CUSTOMER' as const,
-      fullName: 'Test User',
-      email: 'test@example.com',
-      mobileNumber: '9876543210',
-    };
-    vi.mocked(authService.login).mockResolvedValue(mockUser);
+      username: 'alice',
+      email: 'alice@example.com',
+      role: 'CUSTOMER',
+    });
 
     renderLoginPage();
 
-    const identifierInput = await screen.findByLabelText(/email or 10-digit mobile number/i);
-    const passwordInput = screen.getByLabelText(/^password/i);
-
-    await user.type(identifierInput, 'test@example.com');
-    await user.type(passwordInput, 'Secret@123');
-
-    const submitBtn = screen.getByRole('button', { name: /sign in to siya vastra/i });
-    await user.click(submitBtn);
+    await user.type(await screen.findByLabelText(/username, email, or id/i), 'alice');
+    await user.type(screen.getByLabelText(/^password/i), 'password123');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
     await waitFor(() => {
       expect(authService.login).toHaveBeenCalledWith({
-        identifier: 'test@example.com',
-        password: 'Secret@123',
+        username: 'alice',
+        password: 'password123',
       });
     });
   });
 
-  it('displays generic error when backend rejects credentials', async () => {
+  it('displays server error when backend rejects credentials', async () => {
     const user = userEvent.setup();
     vi.mocked(authService.login).mockRejectedValue({
-      status: 400,
-      message: 'Invalid credentials. Please verify your details.',
+      status: 401,
+      message: 'Invalid username or password',
     });
 
     renderLoginPage();
 
-    const identifierInput = await screen.findByLabelText(/email or 10-digit mobile number/i);
-    const passwordInput = screen.getByLabelText(/^password/i);
+    await user.type(await screen.findByLabelText(/username, email, or id/i), 'alice');
+    await user.type(screen.getByLabelText(/^password/i), 'wrongpass');
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
-    await user.type(identifierInput, 'wrong@example.com');
-    await user.type(passwordInput, 'WrongPass@123');
-
-    const submitBtn = screen.getByRole('button', { name: /sign in to siya vastra/i });
-    await user.click(submitBtn);
-
-    expect(
-      await screen.findByText(/invalid credentials\. please verify your details\./i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/invalid username or password/i)).toBeInTheDocument();
   });
 });

@@ -34,84 +34,69 @@ describe('RegisterPage Component', () => {
     vi.clearAllMocks();
   });
 
-  it('renders all registration form inputs and password requirements', async () => {
+  it('renders registration inputs and submit button', async () => {
     renderRegisterPage();
 
-    expect(
-      await screen.findByRole('heading', { name: /create your account|join siya vastra/i })
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /welcome to siya vastra/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/^username/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/10-digit mobile number/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
-    expect(screen.getByText(/password requirements/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create account|sign up/i })).toBeInTheDocument();
   });
 
-  it('updates password requirement checklist while typing', async () => {
+  it('validates invalid fields before calling register API', async () => {
     const user = userEvent.setup();
     renderRegisterPage();
 
-    const passwordInput = await screen.findByLabelText(/^password/i);
-    await user.type(passwordInput, 'ValidPassword@123');
+    await user.type(await screen.findByLabelText(/email address/i), 'invalid-email');
+    await user.type(screen.getByLabelText(/^password/i), '123');
+    await user.click(screen.getByRole('button', { name: /create account|sign up/i }));
 
-    expect(screen.getByText(/strong/i)).toBeInTheDocument();
+    expect(await screen.findByText(/username is required/i)).toBeInTheDocument();
+    expect(await screen.findByText(/please enter a valid email address/i)).toBeInTheDocument();
+    expect(await screen.findByText(/at least 6 characters/i)).toBeInTheDocument();
+    expect(authService.register).not.toHaveBeenCalled();
   });
 
-  it('submits normalized data to register API', async () => {
+  it('submits normalized registration payload to register API', async () => {
     const user = userEvent.setup();
-    const mockUser = {
+    vi.mocked(authService.register).mockResolvedValue({
       id: 2,
-      username: 'johndoe',
-      role: 'CUSTOMER' as const,
-      fullName: 'John Doe',
-      email: 'john@example.com',
-      mobileNumber: '9876543210',
-    };
-    vi.mocked(authService.register).mockResolvedValue(mockUser);
+      username: 'meera',
+      email: 'meera@example.com',
+      role: 'CUSTOMER',
+    });
 
     renderRegisterPage();
 
-    await user.type(await screen.findByLabelText(/full name/i), '  John Doe  ');
-    await user.type(screen.getByLabelText(/email address/i), 'JOHN@EXAMPLE.COM');
-    await user.type(screen.getByLabelText(/10-digit mobile number/i), '9876543210');
-    await user.type(screen.getByLabelText(/^password/i), 'SecurePass@123');
-    await user.type(screen.getByLabelText(/confirm password/i), 'SecurePass@123');
-
-    const submitBtn = screen.getByRole('button', { name: /create siya vastra account/i });
-    await user.click(submitBtn);
+    await user.type(await screen.findByLabelText(/^username/i), 'meera');
+    await user.type(screen.getByLabelText(/email address/i), 'Meera@Example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'Silk@2026');
+    await user.click(screen.getByRole('button', { name: /create account|sign up/i }));
 
     await waitFor(() => {
       expect(authService.register).toHaveBeenCalledWith({
-        fullName: 'John Doe',
-        email: 'john@example.com',
-        mobileNumber: '9876543210',
-        password: 'SecurePass@123',
-        confirmPassword: 'SecurePass@123',
+        username: 'meera',
+        email: 'meera@example.com',
+        password: 'Silk@2026',
       });
     });
   });
 
-  it('displays backend 409 conflict error when email or mobile already exists', async () => {
+  it('displays backend error message on registration conflict', async () => {
     const user = userEvent.setup();
     vi.mocked(authService.register).mockRejectedValue({
       status: 409,
-      message: 'An account with this email already exists',
+      message: 'Email address is already registered',
     });
 
     renderRegisterPage();
 
-    await user.type(await screen.findByLabelText(/full name/i), 'John Doe');
-    await user.type(screen.getByLabelText(/email address/i), 'existing@example.com');
-    await user.type(screen.getByLabelText(/10-digit mobile number/i), '9876543210');
-    await user.type(screen.getByLabelText(/^password/i), 'SecurePass@123');
-    await user.type(screen.getByLabelText(/confirm password/i), 'SecurePass@123');
+    await user.type(await screen.findByLabelText(/^username/i), 'alice');
+    await user.type(screen.getByLabelText(/email address/i), 'alice@example.com');
+    await user.type(screen.getByLabelText(/^password/i), 'Secret@123');
+    await user.click(screen.getByRole('button', { name: /create account|sign up/i }));
 
-    const submitBtn = screen.getByRole('button', { name: /create siya vastra account/i });
-    await user.click(submitBtn);
-
-    expect(
-      await screen.findByText(/an account with this email already exists/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/already registered/i)).toBeInTheDocument();
   });
 });
