@@ -20,10 +20,14 @@ import {
   Search,
   SlidersHorizontal,
   X,
+  Bell,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { NotifyMeModal } from '@/components/common/NotifyMeModal';
+import { RecentlyViewedRail } from '@/components/common/RecentlyViewedRail';
 import { useAuth } from '@/context/AuthContext';
 import { buildSnapshotFromProduct } from '@/services/guestCartService';
+import { getTrackedStockAlertProductIds } from '@/services/stockAlertService';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import {
@@ -135,8 +139,13 @@ const FALLBACK_PRODUCTS: ProductDTO[] = [
 ];
 
 export const HomePage: React.FC = () => {
-  const { isAuthenticated } = useAuth();
-  const { addToCart: addToCartContext, itemQuantities, updateCartQuantity } = useCart();
+  const { user, isAuthenticated } = useAuth();
+  const {
+    addToCart: addToCartContext,
+    itemQuantities,
+    updateCartQuantity,
+    openMiniBag,
+  } = useCart();
   const { wishlistIds, toggleWishlist: togglePersistedWishlist } = useWishlist();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
@@ -152,6 +161,10 @@ export const HomePage: React.FC = () => {
   // Cart feedback toast state & loading
   const [cartToast, setCartToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [addingProductId, setAddingProductId] = useState<number | null>(null);
+  const [notifyProduct, setNotifyProduct] = useState<ProductDTO | null>(null);
+  const [trackedAlertIds, setTrackedAlertIds] = useState<Set<number>>(() =>
+    getTrackedStockAlertProductIds()
+  );
 
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
@@ -249,6 +262,7 @@ export const HomePage: React.FC = () => {
     setAddingProductId(product.id);
     try {
       await addToCartContext(product.id, 1, undefined, buildSnapshotFromProduct(product));
+      openMiniBag?.();
       setCartToast({ message: `"${product.name}" added to cart!`, type: 'success' });
       setTimeout(() => setCartToast(null), 3000);
     } catch (err: unknown) {
@@ -749,10 +763,25 @@ export const HomePage: React.FC = () => {
                               <Plus className="w-3.5 h-3.5" />
                             </button>
                           </div>
+                        ) : product.stock <= 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setNotifyProduct(product)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs active:scale-95 cursor-pointer border ${
+                              trackedAlertIds.has(product.id)
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-rose-50 text-[#881337] border-rose-300 hover:bg-rose-100'
+                            }`}
+                          >
+                            <Bell className="w-3.5 h-3.5" />
+                            <span>
+                              {trackedAlertIds.has(product.id) ? 'Alert Active' : 'Notify Me'}
+                            </span>
+                          </button>
                         ) : (
                           <button
                             type="button"
-                            disabled={addingProductId === product.id || product.stock <= 0}
+                            disabled={addingProductId === product.id}
                             onClick={() => handleAddToCart(product)}
                             className="btn-maroon-solid inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-95 disabled:opacity-75 cursor-pointer"
                           >
@@ -762,9 +791,7 @@ export const HomePage: React.FC = () => {
                               <ShoppingBag className="w-3.5 h-3.5" />
                             )}
                             <span>
-                              {product.stock <= 0
-                                ? 'Sold Out'
-                                : addingProductId === product.id
+                              {addingProductId === product.id
                                 ? 'Adding...'
                                 : 'Add to Cart'}
                             </span>
@@ -842,6 +869,9 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
+        {/* ================= RECENTLY VIEWED COUTURE ================= */}
+        <RecentlyViewedRail liveCatalog={products} />
+
         {/* ================= VIP PRIVÉ NEWSLETTER ================= */}
         <section className="py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-5xl mx-auto relative rounded-3xl overflow-hidden bg-white p-8 sm:p-14 border border-rose-200/50 shadow-2xl text-center">
@@ -890,6 +920,19 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
       </main>
+
+      <NotifyMeModal
+        product={notifyProduct}
+        defaultEmail={user?.email || ''}
+        defaultName={user?.fullName || user?.username || ''}
+        onClose={() => setNotifyProduct(null)}
+        onSubscribed={(productId, msg) => {
+          setTrackedAlertIds(getTrackedStockAlertProductIds());
+          setCartToast({ message: msg, type: 'success' });
+          setTimeout(() => setCartToast(null), 4000);
+          void productId;
+        }}
+      />
 
       {/* 4. Footer */}
       <footer className="bg-slate-950 text-slate-400 text-xs pt-16 pb-12 border-t border-slate-900">

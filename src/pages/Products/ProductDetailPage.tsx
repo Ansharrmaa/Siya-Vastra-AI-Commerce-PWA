@@ -18,9 +18,14 @@ import {
   Truck,
   X,
   ZoomIn,
+  Bell,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { NotifyMeModal } from '@/components/common/NotifyMeModal';
+import { RecentlyViewedRail } from '@/components/common/RecentlyViewedRail';
 import { buildSnapshotFromProduct } from '@/services/guestCartService';
+import { recordRecentlyViewed } from '@/services/recentlyViewedService';
+import { getTrackedStockAlertProductIds } from '@/services/stockAlertService';
 import {
   productService,
   ProductDTO,
@@ -101,8 +106,8 @@ function deriveProvenance(product: ProductDTO): { region: string; weave: string;
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  const { addToCart, itemQuantities } = useCart();
+  const { user, isAuthenticated } = useAuth();
+  const { addToCart, itemQuantities, openMiniBag } = useCart();
   const { wishlistIds, toggleWishlist } = useWishlist();
 
   const [product, setProduct] = useState<ProductDTO | null>(null);
@@ -114,6 +119,10 @@ export const ProductDetailPage: React.FC = () => {
   const [adding, setAdding] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [showNotifyModal, setShowNotifyModal] = useState<boolean>(false);
+  const [trackedAlertIds, setTrackedAlertIds] = useState<Set<number>>(() =>
+    getTrackedStockAlertProductIds()
+  );
 
   // Gallery zoom states
   const [isZoomActive, setIsZoomActive] = useState<boolean>(false);
@@ -160,6 +169,7 @@ export const ProductDetailPage: React.FC = () => {
       .then(async ([prod, revSummary]) => {
         if (!mounted) return;
         setProduct(prod);
+        recordRecentlyViewed(prod);
         if (revSummary) setReviewsSummary(revSummary);
         try {
           const allInCat = await productService.getProducts({ categoryId: prod.categoryId });
@@ -195,6 +205,7 @@ export const ProductDetailPage: React.FC = () => {
     try {
       const noteToSave = includeTailoring ? customizationNote.trim() : undefined;
       await addToCart(product.id, quantity, noteToSave, buildSnapshotFromProduct(product));
+      openMiniBag?.();
       setToast(`Added ${quantity} × "${product.name}" to your bag.`);
       setTimeout(() => setToast(null), 3200);
     } catch (err: unknown) {
@@ -551,27 +562,44 @@ export const ProductDetailPage: React.FC = () => {
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={adding || product.stock <= 0 || maxAddable <= 0}
-                      onClick={handleAdd}
-                      className="flex-1 btn-maroon-solid py-3.5 px-6 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                    >
-                      {adding ? (
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <ShoppingBag className="w-4 h-4" />
-                      )}
-                      <span>
-                        {product.stock <= 0
-                          ? 'Currently Sold Out'
-                          : maxAddable <= 0
-                          ? 'Maximum Stock in Bag'
-                          : adding
-                          ? 'Adding...'
-                          : `Add ${quantity} to Shopping Bag`}
-                      </span>
-                    </button>
+                    {product.stock <= 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowNotifyModal(true)}
+                        className={`flex-1 py-3.5 px-6 rounded-2xl text-sm font-semibold shadow-sm flex items-center justify-center gap-2 border transition-all cursor-pointer ${
+                          trackedAlertIds.has(product.id)
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-rose-50 text-[#881337] border-rose-300 hover:bg-rose-100'
+                        }`}
+                      >
+                        <Bell className="w-4 h-4" />
+                        <span>
+                          {trackedAlertIds.has(product.id)
+                            ? 'Back-in-Stock Alert Active'
+                            : 'Notify Me When Back in Stock'}
+                        </span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={adding || maxAddable <= 0}
+                        onClick={handleAdd}
+                        className="flex-1 btn-maroon-solid py-3.5 px-6 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      >
+                        {adding ? (
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <ShoppingBag className="w-4 h-4" />
+                        )}
+                        <span>
+                          {maxAddable <= 0
+                            ? 'Maximum Stock in Bag'
+                            : adding
+                            ? 'Adding...'
+                            : `Add ${quantity} to Shopping Bag`}
+                        </span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -843,9 +871,28 @@ export const ProductDetailPage: React.FC = () => {
                 </div>
               </section>
             )}
+            {/* Recently Viewed Couture Strip */}
+            <div className="-mx-4 sm:-mx-6 lg:-mx-8 border-t border-rose-200/60">
+              <RecentlyViewedRail
+                excludeProductId={product.id}
+                title="Recently Viewed Couture"
+              />
+            </div>
           </div>
         )}
       </main>
+
+      <NotifyMeModal
+        product={showNotifyModal && product ? product : null}
+        defaultEmail={user?.email || ''}
+        defaultName={user?.fullName || user?.username || ''}
+        onClose={() => setShowNotifyModal(false)}
+        onSubscribed={(_, msg) => {
+          setTrackedAlertIds(getTrackedStockAlertProductIds());
+          setToast(msg);
+          setTimeout(() => setToast(null), 4000);
+        }}
+      />
     </div>
   );
 };

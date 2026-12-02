@@ -28,6 +28,7 @@ export interface AdminProductDTO {
   categoryName: string;
   categoryId: number;
   imageUrls: string[];
+  notifiedSubscribersCount?: number;
 }
 
 export interface AdminUserDTO {

@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { cartService } from '@/services/cartService';
+import { CartDTO } from '@/types/cart';
 import {
   addGuestItem,
+  buildGuestCartDTO,
   getGuestBagState,
   getGuestItems,
   GuestCartProductSnapshot,
@@ -11,9 +13,13 @@ import {
 import { useAuth } from './AuthContext';
 
 interface CartContextType {
+  cart: CartDTO | null;
   cartCount: number;
   itemQuantities: Record<number, number>;
   isMergingGuestCart: boolean;
+  isMiniBagOpen: boolean;
+  openMiniBag: () => void;
+  closeMiniBag: () => void;
   refreshCartCount: () => Promise<void>;
   addToCart: (
     productId: number,
@@ -28,24 +34,31 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
+  const [cart, setCart] = useState<CartDTO | null>(null);
   const [cartCount, setCartCount] = useState<number>(0);
   const [itemQuantities, setItemQuantities] = useState<Record<number, number>>({});
   const [isMergingGuestCart, setIsMergingGuestCart] = useState<boolean>(false);
+  const [isMiniBagOpen, setIsMiniBagOpen] = useState<boolean>(false);
   const mergePromiseRef = useRef<Promise<void> | null>(null);
 
-  const applyServerCartSnapshot = (items: { productId: number; quantity: number }[], totalProducts?: number) => {
+  const openMiniBag = useCallback(() => setIsMiniBagOpen(true), []);
+  const closeMiniBag = useCallback(() => setIsMiniBagOpen(false), []);
+
+  const applyServerCartSnapshot = (nextCart: CartDTO) => {
+    setCart(nextCart);
     const map: Record<number, number> = {};
     let total = 0;
-    for (const item of items || []) {
+    for (const item of nextCart.items || []) {
       map[item.productId] = item.quantity;
       total += item.quantity;
     }
     setItemQuantities(map);
-    setCartCount(totalProducts ?? total);
+    setCartCount(nextCart.summary?.totalProducts ?? total);
   };
 
   const syncGuestBagToState = useCallback(() => {
     const guest = getGuestBagState();
+    setCart(buildGuestCartDTO());
     setItemQuantities(guest.quantities);
     setCartCount(guest.count);
   }, []);
@@ -85,13 +98,14 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await ensureGuestCartMerged();
 
     try {
-      const cart = await cartService.getCart();
-      applyServerCartSnapshot(cart.items || [], cart.summary?.totalProducts);
+      const nextCart = await cartService.getCart();
+      applyServerCartSnapshot(nextCart);
     } catch {
       try {
         const count = await cartService.getCartCount();
         setCartCount(count);
       } catch {
+        setCart(null);
         setCartCount(0);
         setItemQuantities({});
       }
@@ -115,7 +129,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const updatedCart = await cartService.addToCart(productId, quantity, customizationNote);
-    applyServerCartSnapshot(updatedCart.items || [], updatedCart.summary?.totalProducts);
+    applyServerCartSnapshot(updatedCart);
   };
 
   const updateCartQuantity = async (productId: number, quantity: number) => {
@@ -126,15 +140,19 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const updatedCart = await cartService.updateCart(productId, quantity);
-    applyServerCartSnapshot(updatedCart.items || [], updatedCart.summary?.totalProducts);
+    applyServerCartSnapshot(updatedCart);
   };
 
   return (
     <CartContext.Provider
       value={{
+        cart,
         cartCount,
         itemQuantities,
         isMergingGuestCart,
+        isMiniBagOpen,
+        openMiniBag,
+        closeMiniBag,
         refreshCartCount,
         addToCart,
         updateCartQuantity,

@@ -246,7 +246,15 @@ export const AdminDashboardPage: React.FC = () => {
         category: editCategory,
         imageUrl: editImageUrl,
       });
-      setSuccessMsg(`Updated "${updated.name}" (Stock: ${updated.stock}, Price: ₹${updated.price}).`);
+      const alertNote =
+        updated.notifiedSubscribersCount && updated.notifiedSubscribersCount > 0
+          ? ` Sent Back-in-Stock email alerts to ${updated.notifiedSubscribersCount} waiting customer${
+              updated.notifiedSubscribersCount === 1 ? '' : 's'
+            }!`
+          : '';
+      setSuccessMsg(
+        `Updated "${updated.name}" (Stock: ${updated.stock}, Price: ₹${updated.price}).${alertNote}`
+      );
       await loadExecutiveDashboard();
     } catch (err) {
       const apiErr = err as ApiError;

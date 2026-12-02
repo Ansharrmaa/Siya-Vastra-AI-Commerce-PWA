@@ -4,6 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AppRoutes } from '@/routes/AppRoutes';
+import { MiniBagDrawer } from '@/components/common/MiniBagDrawer';
 
 export const App: React.FC = () => {
   return (
@@ -12,6 +13,7 @@ export const App: React.FC = () => {
         <CartProvider>
           <WishlistProvider>
             <AppRoutes />
+            <MiniBagDrawer />
           </WishlistProvider>
         </CartProvider>
       </AuthProvider>
