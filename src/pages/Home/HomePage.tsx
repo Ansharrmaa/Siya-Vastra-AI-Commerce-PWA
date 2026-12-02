@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { useAuth } from '@/context/AuthContext';
+import { buildSnapshotFromProduct } from '@/services/guestCartService';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import {
@@ -245,14 +246,9 @@ export const HomePage: React.FC = () => {
   };
 
   const handleAddToCart = async (product: ProductDTO) => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { message: 'Please sign in to add items to your cart' } });
-      return;
-    }
-
     setAddingProductId(product.id);
     try {
-      await addToCartContext(product.id, 1);
+      await addToCartContext(product.id, 1, undefined, buildSnapshotFromProduct(product));
       setCartToast({ message: `"${product.name}" added to cart!`, type: 'success' });
       setTimeout(() => setCartToast(null), 3000);
     } catch (err: unknown) {
@@ -265,10 +261,6 @@ export const HomePage: React.FC = () => {
   };
 
   const handleStepCartQuantity = async (product: ProductDTO, nextQty: number) => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
     setAddingProductId(product.id);
     try {
       await updateCartQuantity(product.id, nextQty);
@@ -508,7 +500,7 @@ export const HomePage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-maroon-900 text-xs font-semibold border border-rose-200 transition-colors"
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Live Atelier Catalog · Sign in to add to bag</span>
+                    <span>Live Atelier Catalog · Instant Guest Bag</span>
                   </Link>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-maroon-900 text-xs font-semibold border border-rose-200">
@@ -728,7 +720,7 @@ export const HomePage: React.FC = () => {
                           </div>
                         </div>
 
-                        {isAuthenticated && (itemQuantities[product.id] || 0) > 0 ? (
+                        {(itemQuantities[product.id] || 0) > 0 ? (
                           <div className="inline-flex items-center border border-rose-300 rounded-xl bg-rose-50/70 shadow-sm overflow-hidden">
                             <button
                               type="button"

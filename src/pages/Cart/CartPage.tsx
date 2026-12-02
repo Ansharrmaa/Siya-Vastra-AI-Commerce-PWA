@@ -18,6 +18,14 @@ import { LiveLocationControl } from '@/components/common/LiveLocationControl';
 import { PinServiceabilityWidget } from '@/components/common/PinServiceabilityWidget';
 import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
+import {
+  addGuestItem,
+  buildGuestCartDTO,
+  buildSnapshotFromProduct,
+  getGuestItems,
+  removeGuestItem,
+  updateGuestItemQuantity,
+} from '@/services/guestCartService';
 import { couponService, CouponEvaluationDTO } from '@/services/couponService';
 import { productService, ProductDTO } from '@/services/productService';
 import { LiveDeliveryLocation, locationService } from '@/services/locationService';
@@ -27,7 +35,7 @@ import { CartDTO } from '@/types/cart';
 
 export const CartPage: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const { refreshCartCount } = useCart();
+  const { refreshCartCount, isMergingGuestCart = false } = useCart();
 
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [suggestedSarees, setSuggestedSarees] = useState<ProductDTO[]>([]);
@@ -41,6 +49,10 @@ export const CartPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const syncCouponForCart = async (nextCart: CartDTO | null) => {
+    if (!isAuthenticated) {
+      setAppliedCoupon(null);
+      return;
+    }
     const savedCode = appliedCoupon?.code || couponService.getSavedCode();
     if (!savedCode || !nextCart || nextCart.items.length === 0) {
       setAppliedCoupon(null);
@@ -57,25 +69,30 @@ export const CartPage: React.FC = () => {
 
   // Load cart and curated unique sarees on page mount
   const loadCart = async () => {
-    if (!isAuthenticated) {
-      setIsLoading(false);
-      return;
-    }
-
     try {
       setErrorMessage(null);
-      const [cartData, catalogProducts] = await Promise.all([
-        cartService.getCart(),
-        productService.getProducts().catch(() => [] as ProductDTO[]),
-      ]);
-      setCart(cartData);
-      await syncCouponForCart(cartData);
+      const catalogProducts = await productService.getProducts().catch(() => [] as ProductDTO[]);
       const richSarees = catalogProducts.filter((p) =>
         /saree|banarasi|patola|paithani|muga|gadwal|kanchipuram|kanjeevaram|drape/i.test(
           `${p.name} ${p.categoryName}`
         )
       );
       setSuggestedSarees(richSarees.length > 0 ? richSarees : catalogProducts.slice(0, 6));
+
+      if (!isAuthenticated) {
+        const guestCart = buildGuestCartDTO(catalogProducts);
+        setCart(guestCart);
+        setAppliedCoupon(null);
+        return;
+      }
+
+      if (getGuestItems().length > 0) {
+        await refreshCartCount();
+      }
+
+      const cartData = await cartService.getCart();
+      setCart(cartData);
+      await syncCouponForCart(cartData);
     } catch (err: unknown) {
       const error = err as { message?: string };
       setErrorMessage(error.message || 'Unable to load cart. Please try again.');
@@ -85,8 +102,10 @@ export const CartPage: React.FC = () => {
   };
 
   useEffect(() => {
-    loadCart();
-  }, [isAuthenticated]);
+    if (!isMergingGuestCart) {
+      loadCart();
+    }
+  }, [isAuthenticated, isMergingGuestCart]);
 
   // Handle quantity changes (+ and -)
   const handleUpdateQuantity = async (productId: number, currentQuantity: number, delta: number) => {
@@ -95,6 +114,14 @@ export const CartPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
+      if (!isAuthenticated) {
+        updateGuestItemQuantity(productId, newQuantity);
+        const guestCart = buildGuestCartDTO(suggestedSarees);
+        setCart(guestCart);
+        await refreshCartCount();
+        return;
+      }
+
       const updatedCart = await cartService.updateCart(productId, newQuantity);
       setCart(updatedCart);
       await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
@@ -111,6 +138,20 @@ export const CartPage: React.FC = () => {
     setAddingSuggestedId(productId);
     setErrorMessage(null);
     try {
+      if (!isAuthenticated) {
+        const product = suggestedSarees.find((p) => p.id === productId);
+        addGuestItem(
+          productId,
+          1,
+          undefined,
+          product ? buildSnapshotFromProduct(product) : undefined
+        );
+        const guestCart = buildGuestCartDTO(suggestedSarees);
+        setCart(guestCart);
+        await refreshCartCount();
+        return;
+      }
+
       const updatedCart = await cartService.addToCart(productId, 1);
       setCart(updatedCart);
       await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
@@ -128,6 +169,14 @@ export const CartPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
+      if (!isAuthenticated) {
+        removeGuestItem(productId);
+        const guestCart = buildGuestCartDTO(suggestedSarees);
+        setCart(guestCart);
+        await refreshCartCount();
+        return;
+      }
+
       const updatedCart = await cartService.removeFromCart(productId);
       setCart(updatedCart);
       await Promise.all([refreshCartCount(), syncCouponForCart(updatedCart)]);
@@ -190,37 +239,8 @@ export const CartPage: React.FC = () => {
           </div>
         )}
 
-        {/* Unauthenticated View */}
-        {!isLoading && !isAuthenticated && (
-          <div className="py-20 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm max-w-2xl mx-auto">
-            <div className="w-16 h-16 rounded-3xl bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto mb-4 text-[#881337]">
-              <Lock className="w-8 h-8" />
-            </div>
-            <h2 className="text-2xl font-serif font-bold text-slate-900 mb-2">
-              Sign In to View Your Bag
-            </h2>
-            <p className="text-slate-600 text-sm mb-6 max-w-md mx-auto">
-              Please sign in with your Siya Vastra member account to access your personal shopping bag and real-time prices.
-            </p>
-            <div className="flex justify-center gap-3">
-              <Link
-                to="/login"
-                className="btn-maroon-solid px-6 py-3 rounded-2xl text-xs sm:text-sm font-semibold shadow-md"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="px-6 py-3 rounded-2xl text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors"
-              >
-                Create Account
-              </Link>
-            </div>
-          </div>
-        )}
-
         {/* Empty Cart View */}
-        {!isLoading && isAuthenticated && (!cart || cart.items.length === 0) && (
+        {!isLoading && (!cart || cart.items.length === 0) && (
           <div className="py-20 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm max-w-2xl mx-auto animate-in fade-in">
             <div className="w-20 h-20 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto mb-4 text-[#881337]">
               <ShoppingBag className="w-10 h-10" />
@@ -242,10 +262,34 @@ export const CartPage: React.FC = () => {
         )}
 
         {/* Populated Cart View: Items + Order Summary */}
-        {!isLoading && isAuthenticated && cart && cart.items.length > 0 && (
+        {!isLoading && cart && cart.items.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left 7-8 Columns: Cart Items List */}
             <div className="lg:col-span-8 space-y-4">
+              {!isAuthenticated && (
+                <div className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-rose-50/70 to-white px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                  <div className="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
+                    <Sparkles className="w-4 h-4 text-[#881337] mt-0.5 flex-shrink-0" />
+                    <div>
+                      <span className="font-semibold text-[#881337]">Guest Bag Active:</span>{' '}
+                      Your sarees are saved in this browser and will automatically merge into your account when you sign in.
+                    </div>
+                  </div>
+                  <Link
+                    to="/login"
+                    state={{
+                      from: '/cart',
+                      message:
+                        'Sign in with your account or Google to sync your saved bag items.',
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#881337] text-white text-xs font-semibold whitespace-nowrap hover:bg-[#9f1239] transition-colors"
+                  >
+                    <span>Sign In to Sync</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              )}
+
               <div className="bg-white rounded-3xl border border-rose-100 shadow-sm p-4 sm:p-6 divide-y divide-rose-100/70">
                 {cart.items.map((item) => {
                   const isUpdating = updatingId === item.productId;
@@ -400,10 +444,16 @@ export const CartPage: React.FC = () => {
                     </div>
                   )}
 
-                  <CouponBox
-                    appliedCoupon={appliedCoupon}
-                    onCouponChange={setAppliedCoupon}
-                  />
+                  {isAuthenticated ? (
+                    <CouponBox
+                      appliedCoupon={appliedCoupon}
+                      onCouponChange={setAppliedCoupon}
+                    />
+                  ) : (
+                    <div className="rounded-xl bg-rose-50/70 border border-rose-100 px-3 py-2 text-[11px] text-rose-900">
+                      Sign in with your account or Google at checkout to apply Privé promo codes.
+                    </div>
+                  )}
 
                   <div className="pt-3 border-t border-rose-100 flex justify-between items-baseline">
                     <span className="text-base font-bold text-slate-900 font-serif">Grand Total</span>
@@ -424,13 +474,28 @@ export const CartPage: React.FC = () => {
                   <PinServiceabilityWidget initialPin={liveLocation?.postalCode || ''} />
                 </div>
 
-                <Link
-                  to="/checkout"
-                  className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
-                >
-                  <Lock className="w-4 h-4 text-amber-200" />
-                  <span>Proceed to Checkout</span>
-                </Link>
+                {isAuthenticated ? (
+                  <Link
+                    to="/checkout"
+                    className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    <Lock className="w-4 h-4 text-amber-200" />
+                    <span>Proceed to Checkout</span>
+                  </Link>
+                ) : (
+                  <Link
+                    to="/login"
+                    state={{
+                      from: '/checkout',
+                      message:
+                        'Sign in with your account or Google to sync your saved bag items and proceed to checkout.',
+                    }}
+                    className="w-full btn-maroon-solid py-4 rounded-2xl text-sm font-semibold shadow-lg shadow-rose-950/25 flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    <Lock className="w-4 h-4 text-amber-200" />
+                    <span>Sign In to Proceed to Checkout</span>
+                  </Link>
+                )}
 
                 {/* Trust Badges */}
                 <div className="pt-4 border-t border-rose-100/70 space-y-2.5 text-xs text-slate-500">
@@ -448,8 +513,8 @@ export const CartPage: React.FC = () => {
           </div>
         )}
 
-        {/* Curated Unique Rich Sarees Shelf (always available for authenticated users) */}
-        {!isLoading && isAuthenticated && suggestedSarees.length > 0 && (
+        {/* Curated Unique Rich Sarees Shelf */}
+        {!isLoading && suggestedSarees.length > 0 && (
           <section className="mt-12 pt-8 border-t border-rose-200/60">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
               <div>

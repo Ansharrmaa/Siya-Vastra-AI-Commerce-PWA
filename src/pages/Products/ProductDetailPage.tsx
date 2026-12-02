@@ -20,6 +20,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { buildSnapshotFromProduct } from '@/services/guestCartService';
 import {
   productService,
   ProductDTO,
@@ -190,14 +191,10 @@ export const ProductDetailPage: React.FC = () => {
 
   const handleAdd = async () => {
     if (!product) return;
-    if (!isAuthenticated) {
-      navigate('/login', { state: { message: 'Please sign in to add items to your bag' } });
-      return;
-    }
     setAdding(true);
     try {
       const noteToSave = includeTailoring ? customizationNote.trim() : undefined;
-      await addToCart(product.id, quantity, noteToSave);
+      await addToCart(product.id, quantity, noteToSave, buildSnapshotFromProduct(product));
       setToast(`Added ${quantity} × "${product.name}" to your bag.`);
       setTimeout(() => setToast(null), 3200);
     } catch (err: unknown) {

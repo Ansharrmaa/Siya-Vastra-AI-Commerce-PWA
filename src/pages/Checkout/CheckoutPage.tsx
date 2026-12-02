@@ -17,6 +17,7 @@ import { LiveLocationControl } from '@/components/common/LiveLocationControl';
 import { PinServiceabilityWidget } from '@/components/common/PinServiceabilityWidget';
 import { CouponBox } from '@/components/common/CouponBox';
 import { cartService } from '@/services/cartService';
+import { getGuestItems } from '@/services/guestCartService';
 import { couponService, CouponEvaluationDTO } from '@/services/couponService';
 import { paymentService } from '@/services/paymentService';
 import { LiveDeliveryLocation, locationService } from '@/services/locationService';
@@ -50,7 +51,7 @@ declare global {
 
 export const CheckoutPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const { refreshCartCount } = useCart();
+  const { refreshCartCount, isMergingGuestCart = false } = useCart();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const retryOrderNumberParam = searchParams.get('retryOrder');
@@ -116,9 +117,16 @@ export const CheckoutPage: React.FC = () => {
       return;
     }
 
+    if (isMergingGuestCart) {
+      return;
+    }
+
     const loadData = async () => {
       try {
         setIsLoading(true);
+        if (getGuestItems().length > 0) {
+          await refreshCartCount();
+        }
         const [providerList, cartData] = await Promise.all([
           paymentService.getProviders(),
           cartService.getCart(),
@@ -166,7 +174,7 @@ export const CheckoutPage: React.FC = () => {
     };
 
     loadData();
-  }, [isAuthenticated, navigate, retryOrderNumberParam]);
+  }, [isAuthenticated, isMergingGuestCart, navigate, retryOrderNumberParam]);
 
   const validateAddress = (): boolean => {
     const errors: Record<string, string> = {};

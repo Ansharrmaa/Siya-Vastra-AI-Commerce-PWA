@@ -43,6 +43,13 @@ export const LoginPage: React.FC = () => {
     },
   });
 
+  const redirectFrom =
+    typeof location.state?.from === 'string' &&
+    location.state.from.startsWith('/') &&
+    !location.state.from.startsWith('/admin')
+      ? location.state.from
+      : null;
+
   const onSubmit = async (data: UserLoginFormData) => {
     setServerError(null);
     setInfoMessage(null);
@@ -53,11 +60,11 @@ export const LoginPage: React.FC = () => {
         password: data.password,
       });
 
-      // Role-based routing: ADMIN → admin dashboard, CUSTOMER → customer home
+      // Role-based routing: ADMIN → admin dashboard, CUSTOMER → requested destination or customer home
       if (user.role === 'ADMIN') {
         navigate('/admin/dashboard', { replace: true });
       } else {
-        navigate('/customerhome', { replace: true });
+        navigate(redirectFrom || '/customerhome', { replace: true });
       }
     } catch (err: unknown) {
       const error = err as ApiError;
@@ -153,7 +160,7 @@ export const LoginPage: React.FC = () => {
             if (user.role === 'ADMIN') {
               navigate('/admin/dashboard', { replace: true });
             } else {
-              navigate('/customerhome', { replace: true });
+              navigate(redirectFrom || '/customerhome', { replace: true });
             }
           }}
           onError={(msg) => setServerError(msg)}
