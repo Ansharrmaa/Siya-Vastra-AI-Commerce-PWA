@@ -10,6 +10,8 @@ vi.mock('@/services/authService', () => ({
   authService: {
     getCurrentUser: vi.fn().mockRejectedValue({ status: 401 }),
     login: vi.fn(),
+    googleLogin: vi.fn(),
+    getGoogleClientId: vi.fn().mockResolvedValue(''),
     logout: vi.fn(),
   },
 }));
@@ -42,6 +44,8 @@ describe('LoginPage Component', () => {
     expect(screen.getByLabelText(/username, email, or id/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^sign in$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /forgot password\?/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /sign up here/i })).toBeInTheDocument();
   });
 

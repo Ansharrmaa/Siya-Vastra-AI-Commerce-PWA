@@ -26,6 +26,15 @@ export const authService = {
     return apiClient.post<User>('/api/auth/login', data);
   },
 
+  async getGoogleClientId(): Promise<string> {
+    const res = await apiClient.get<{ clientId?: string }>('/api/auth/google-client-id');
+    return res.clientId || '';
+  },
+
+  async googleLogin(credential: string): Promise<User> {
+    return apiClient.post<User>('/api/auth/google', { credential });
+  },
+
   /**
    * Current user profile: GET /api/users/me
    */

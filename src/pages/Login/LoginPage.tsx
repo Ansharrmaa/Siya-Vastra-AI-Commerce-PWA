@@ -10,6 +10,7 @@ import { PasswordInput } from '@/components/forms/PasswordInput';
 import { PrimaryButton } from '@/components/common/PrimaryButton';
 import { FormError } from '@/components/common/FormError';
 import { Toast } from '@/components/common/Toast';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { userLoginSchema, UserLoginFormData } from '@/schemas/authSchemas';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/types/auth';
@@ -116,8 +117,17 @@ export const LoginPage: React.FC = () => {
           />
         </FormField>
 
+        <div className="flex justify-end -mt-1">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-semibold text-rose-900 hover:text-rose-950 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
         {/* Submit Button */}
-        <div className="pt-2">
+        <div className="pt-1">
           <PrimaryButton
             type="submit"
             isLoading={isSubmitting}
@@ -126,6 +136,28 @@ export const LoginPage: React.FC = () => {
             Sign In
           </PrimaryButton>
         </div>
+
+        {/* Divider */}
+        <div className="relative py-2">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-rose-100" />
+          </div>
+          <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+            <span className="bg-white/90 px-3 text-slate-400 font-semibold">or continue with</span>
+          </div>
+        </div>
+
+        {/* Login with Google */}
+        <GoogleSignInButton
+          onSuccess={(user) => {
+            if (user.role === 'ADMIN') {
+              navigate('/admin/dashboard', { replace: true });
+            } else {
+              navigate('/customerhome', { replace: true });
+            }
+          }}
+          onError={(msg) => setServerError(msg)}
+        />
 
         {/* Register prompt — "New user? Sign up here" */}
         <div className="text-center pt-3 text-sm text-slate-500">

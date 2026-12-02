@@ -7,6 +7,7 @@ interface AuthContextType {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginRequest) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   recoveryIdentifier: string | null;
@@ -76,6 +77,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return authenticatedUser;
   };
 
+  const loginWithGoogle = async (credential: string): Promise<User> => {
+    const authenticatedUser = await authService.googleLogin(credential);
+    setUser(authenticatedUser);
+    return authenticatedUser;
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -94,6 +101,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         isAuthenticated: !!user,
         login,
+        loginWithGoogle,
         logout,
         refreshUser,
         recoveryIdentifier,
