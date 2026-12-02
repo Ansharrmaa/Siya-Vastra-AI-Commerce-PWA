@@ -27,10 +27,12 @@ import {
   Pencil,
   AlertTriangle,
   Upload,
+  LifeBuoy,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { adminService } from '@/services/adminService';
 import { productService, CategoryDTO } from '@/services/productService';
+import { supportService, SupportTicketDTO, TicketStatus } from '@/services/supportService';
 import { AdminModal } from '@/components/admin/AdminModal';
 import { AdminBusinessReportDTO, AdminProductDTO, AdminUserDTO } from '@/types/admin';
 import { ApiError } from '@/types/auth';
@@ -43,6 +45,7 @@ type ModalType =
   | 'VIEW_USER'
   | 'MODIFY_USER'
   | 'MANAGE_ORDERS'
+  | 'MANAGE_SUPPORT'
   | 'DAILY_REPORT'
   | 'MONTHLY_REPORT'
   | 'YEARLY_REPORT'
@@ -119,6 +122,63 @@ export const AdminDashboardPage: React.FC = () => {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [updatingOrderNum, setUpdatingOrderNum] = useState<string | null>(null);
   const [inlineNotice, setInlineNotice] = useState<string | null>(null);
+
+  // Customer Concierge & Support Tickets state
+  const [supportTickets, setSupportTickets] = useState<SupportTicketDTO[]>([]);
+  const [ticketReplyDrafts, setTicketReplyDrafts] = useState<Record<string, string>>({});
+  const [ticketStatusDrafts, setTicketStatusDrafts] = useState<Record<string, TicketStatus>>({});
+  const [replyingTicketNum, setReplyingTicketNum] = useState<string | null>(null);
+  const [supportNotice, setSupportNotice] = useState<string | null>(null);
+
+  const loadSupportTickets = async () => {
+    try {
+      const list = await supportService.getAdminTickets();
+      setSupportTickets(list);
+      setTicketReplyDrafts((prev) => {
+        const next = { ...prev };
+        for (const t of list) {
+          if (next[t.ticketNumber] === undefined) {
+            next[t.ticketNumber] = t.adminReply || '';
+          }
+        }
+        return next;
+      });
+      setTicketStatusDrafts((prev) => {
+        const next = { ...prev };
+        for (const t of list) {
+          if (!next[t.ticketNumber]) {
+            next[t.ticketNumber] = t.status === 'OPEN' ? 'RESOLVED' : t.status;
+          }
+        }
+        return next;
+      });
+    } catch {
+      // Non-fatal if session initializing
+    }
+  };
+
+  const handleSendTicketReply = async (ticketNumber: string) => {
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setSupportNotice(null);
+    setReplyingTicketNum(ticketNumber);
+    try {
+      const replyNote = ticketReplyDrafts[ticketNumber] ?? '';
+      const status = ticketStatusDrafts[ticketNumber] ?? 'RESOLVED';
+      const updated = await supportService.replyToTicket(ticketNumber, { replyNote, status });
+      setSupportTickets((prev) =>
+        prev.map((t) => (t.ticketNumber === ticketNumber ? updated : t))
+      );
+      const msg = `Concierge reply sent for ${ticketNumber} (${updated.status}).`;
+      setSuccessMsg(msg);
+      setSupportNotice(msg);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      setErrorMsg(apiErr.message || `Could not reply to ${ticketNumber}.`);
+    } finally {
+      setReplyingTicketNum(null);
+    }
+  };
 
   // Admin Catalog & Edit Product state
   const [adminProducts, setAdminProducts] = useState<AdminProductDTO[]>([]);
@@ -233,13 +293,14 @@ export const AdminDashboardPage: React.FC = () => {
 
   const loadExecutiveDashboard = async () => {
     try {
-      const [stats, overall, cats, ords, prods, lowStock] = await Promise.all([
+      const [stats, overall, cats, ords, prods, lowStock, tickets] = await Promise.all([
         adminService.getDashboardStats(),
         adminService.getOverallReport(),
         productService.getCategories(),
         adminService.getOrders().catch(() => [] as OrderDTO[]),
         adminService.getProducts().catch(() => [] as AdminProductDTO[]),
         adminService.getLowStockProducts(5).catch(() => [] as AdminProductDTO[]),
+        supportService.getAdminTickets().catch(() => [] as SupportTicketDTO[]),
       ]);
       setDashStats({
         totalUsers: Number(stats.totalUsers ?? 0),
@@ -252,6 +313,21 @@ export const AdminDashboardPage: React.FC = () => {
       setAdminOrders(ords);
       setAdminProducts(prods);
       setLowStockProducts(lowStock);
+      setSupportTickets(tickets);
+      setTicketReplyDrafts((prev) => {
+        const next = { ...prev };
+        for (const t of tickets) {
+          if (next[t.ticketNumber] === undefined) next[t.ticketNumber] = t.adminReply || '';
+        }
+        return next;
+      });
+      setTicketStatusDrafts((prev) => {
+        const next = { ...prev };
+        for (const t of tickets) {
+          if (!next[t.ticketNumber]) next[t.ticketNumber] = t.status === 'OPEN' ? 'RESOLVED' : t.status;
+        }
+        return next;
+      });
     } catch {
       // Errors surfaced in UI if session invalid
     }
@@ -300,6 +376,8 @@ export const AdminDashboardPage: React.FC = () => {
       fetchOverallReport();
     } else if (type === 'MANAGE_ORDERS') {
       loadAdminOrders();
+    } else if (type === 'MANAGE_SUPPORT') {
+      loadSupportTickets();
     } else if (type === 'DAILY_REPORT') {
       adminService.getDailyReport(reportDate).then(setReportData).catch(() => {});
     } else if (type === 'MONTHLY_REPORT') {
@@ -346,6 +424,7 @@ export const AdminDashboardPage: React.FC = () => {
     else if (lower.includes('del')) openModal('DELETE_PRODUCT');
     else if (lower.includes('mod')) openModal('MODIFY_USER');
     else if (lower.includes('order') || lower.includes('ship') || lower.includes('pack') || lower.includes('fulfill')) openModal('MANAGE_ORDERS');
+    else if (lower.includes('support') || lower.includes('ticket') || lower.includes('concierge')) openModal('MANAGE_SUPPORT');
     else if (lower.includes('daily')) openModal('DAILY_REPORT');
     else if (lower.includes('month')) openModal('MONTHLY_REPORT');
     else if (lower.includes('year')) openModal('YEARLY_REPORT');
@@ -619,6 +698,13 @@ export const AdminDashboardPage: React.FC = () => {
       group: 'CATALOG',
     },
     {
+      id: 'MANAGE_SUPPORT',
+      title: 'Customer Support',
+      desc: 'Respond to Concierge tickets, order delays, and payment queries',
+      icon: <LifeBuoy className="w-5 h-5" />,
+      group: 'CATALOG',
+    },
+    {
       id: 'VIEW_USER',
       title: 'View User Details',
       desc: 'Inspect customer or admin account metadata by user ID',
@@ -667,6 +753,7 @@ export const AdminDashboardPage: React.FC = () => {
     EDIT_PRODUCT: 'Edit Couture Product',
     DELETE_PRODUCT: 'Delete Product',
     MANAGE_ORDERS: 'Order Fulfillment & Dispatch',
+    MANAGE_SUPPORT: 'Customer Concierge & Support Tickets',
     VIEW_USER: 'View User Details',
     MODIFY_USER: 'Modify User Account',
     DAILY_REPORT: 'Daily Business Report',
@@ -1623,6 +1710,141 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             )}
           </section>
+
+          {/* ROW 6: Customer Concierge & Support Tickets Table */}
+          <section className="glass-surface-elevated rounded-3xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
+                  <LifeBuoy className="w-4 h-4" />
+                </span>
+                <div>
+                  <h2 className="text-base font-serif font-bold text-slate-900">
+                    Customer Concierge & Support Tickets
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    Reply directly to customer order, payment, or tailoring inquiries and update resolution status
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={loadSupportTickets}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs font-bold text-[#881337] hover:bg-rose-50 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh Tickets</span>
+              </button>
+            </div>
+
+            {supportNotice && (
+              <div className="mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center justify-between">
+                <span>{supportNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setSupportNotice(null)}
+                  className="text-[11px] font-bold text-emerald-700 hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {supportTickets.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-500">
+                No customer concierge support tickets yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto border border-rose-100 rounded-2xl">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-rose-50/70 border-b border-rose-100 text-[10px] uppercase tracking-wider text-slate-600">
+                    <tr>
+                      <th className="py-3 px-4 font-bold">Ticket #</th>
+                      <th className="py-3 px-3 font-bold">Customer</th>
+                      <th className="py-3 px-3 font-bold">Subject / Message</th>
+                      <th className="py-3 px-3 font-bold">Order #</th>
+                      <th className="py-3 px-3 font-bold">Status</th>
+                      <th className="py-3 px-4 font-bold">Concierge Reply</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-rose-100/70 bg-white">
+                    {supportTickets.map((t) => {
+                      const badgeCls =
+                        t.status === 'RESOLVED'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : t.status === 'IN_PROGRESS'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-rose-50 text-[#881337] border-rose-200';
+                      const busy = replyingTicketNum === t.ticketNumber;
+                      return (
+                        <tr key={t.ticketNumber} className="hover:bg-rose-50/20 align-top">
+                          <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                            {t.ticketNumber}
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <div className="font-semibold text-slate-900">{t.customerName}</div>
+                            <div className="text-[11px] text-slate-500">{t.customerEmail}</div>
+                          </td>
+                          <td className="py-3 px-3 max-w-xs">
+                            <div className="font-semibold text-slate-900">{t.subject}</div>
+                            <div className="text-[11px] text-slate-600 mt-0.5 line-clamp-2">{t.message}</div>
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap font-medium text-slate-700">
+                            {t.orderNumber || '—'}
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${badgeCls}`}
+                            >
+                              {t.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 min-w-[290px]">
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                placeholder="Reply note"
+                                value={ticketReplyDrafts[t.ticketNumber] ?? ''}
+                                onChange={(e) =>
+                                  setTicketReplyDrafts((prev) => ({
+                                    ...prev,
+                                    [t.ticketNumber]: e.target.value,
+                                  }))
+                                }
+                                className="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:border-[#881337]"
+                              />
+                              <select
+                                value={ticketStatusDrafts[t.ticketNumber] ?? 'RESOLVED'}
+                                onChange={(e) =>
+                                  setTicketStatusDrafts((prev) => ({
+                                    ...prev,
+                                    [t.ticketNumber]: e.target.value as TicketStatus,
+                                  }))
+                                }
+                                className="px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white"
+                              >
+                                <option value="OPEN">OPEN</option>
+                                <option value="IN_PROGRESS">IN_PROGRESS</option>
+                                <option value="RESOLVED">RESOLVED</option>
+                              </select>
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleSendTicketReply(t.ticketNumber)}
+                                className="px-3 py-1.5 rounded-lg btn-maroon-solid text-[11px] font-bold uppercase cursor-pointer disabled:opacity-60"
+                              >
+                                {busy ? '...' : 'SEND'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </main>
       </div>
 
@@ -2283,6 +2505,102 @@ export const AdminDashboardPage: React.FC = () => {
                           })}
                         </div>
                       )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* MODAL: CUSTOMER CONCIERGE & SUPPORT TICKETS */}
+        {activeModal === 'MANAGE_SUPPORT' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">
+                Review incoming customer queries, type a Concierge reply note, and update status.
+              </p>
+              <button
+                type="button"
+                onClick={loadSupportTickets}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-rose-200 bg-white text-xs font-bold text-[#881337] hover:bg-rose-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            {supportTickets.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-sm font-semibold text-slate-600">
+                No customer support tickets submitted yet.
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+                {supportTickets.map((t) => {
+                  const busy = replyingTicketNum === t.ticketNumber;
+                  return (
+                    <div
+                      key={`modal-${t.ticketNumber}`}
+                      className="p-4 rounded-2xl border border-rose-100 bg-[#faf8f6] space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-slate-900">{t.ticketNumber}</span>
+                            {t.orderNumber && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-rose-100 text-slate-600">
+                                Order #{t.orderNumber}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs font-bold text-slate-800 mt-1">{t.subject}</p>
+                          <p className="text-[11px] text-slate-600">{t.message}</p>
+                          <p className="text-[10px] text-slate-400 mt-1">
+                            {t.customerName} ({t.customerEmail})
+                          </p>
+                        </div>
+
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border bg-white text-[#881337] border-rose-200">
+                          {t.status}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-rose-100/80">
+                        <input
+                          type="text"
+                          placeholder="Reply note"
+                          value={ticketReplyDrafts[t.ticketNumber] ?? ''}
+                          onChange={(e) =>
+                            setTicketReplyDrafts((prev) => ({
+                              ...prev,
+                              [t.ticketNumber]: e.target.value,
+                            }))
+                          }
+                          className="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white focus:outline-none focus:border-[#881337]"
+                        />
+                        <select
+                          value={ticketStatusDrafts[t.ticketNumber] ?? 'RESOLVED'}
+                          onChange={(e) =>
+                            setTicketStatusDrafts((prev) => ({
+                              ...prev,
+                              [t.ticketNumber]: e.target.value as TicketStatus,
+                            }))
+                          }
+                          className="px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold bg-white"
+                        >
+                          <option value="OPEN">OPEN</option>
+                          <option value="IN_PROGRESS">IN_PROGRESS</option>
+                          <option value="RESOLVED">RESOLVED</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleSendTicketReply(t.ticketNumber)}
+                          className="px-3 py-1.5 rounded-lg btn-maroon-solid text-[11px] font-bold uppercase cursor-pointer disabled:opacity-60"
+                        >
+                          {busy ? '...' : 'SEND'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })}

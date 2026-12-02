@@ -9,6 +9,7 @@ import {
   Sparkles,
   Package,
   Heart,
+  LifeBuoy,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -183,6 +184,15 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     >
                       <LayoutDashboard className="w-4 h-4 text-slate-500" />
                       <span>Member Dashboard</span>
+                    </Link>
+
+                    <Link
+                      to="/support"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                    >
+                      <LifeBuoy className="w-4 h-4 text-slate-500" />
+                      <span>Concierge Support</span>
                     </Link>
 
                     <Link

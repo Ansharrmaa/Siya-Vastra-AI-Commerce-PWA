@@ -10,6 +10,7 @@ import {
   FileDown,
   XCircle,
   Box,
+  LifeBuoy,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { paymentService } from '@/services/paymentService';
@@ -375,6 +376,14 @@ export const OrdersPage: React.FC = () => {
                       )}
 
                       <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                          to={`/support?order=${encodeURIComponent(order.orderNumber)}`}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-rose-200 bg-white text-slate-700 hover:bg-rose-50 hover:text-[#881337] transition-colors"
+                        >
+                          <LifeBuoy className="w-3.5 h-3.5" />
+                          <span>Need Help?</span>
+                        </Link>
+
                         <button
                           type="button"
                           onClick={() => handleDownloadInvoice(order.orderNumber)}
