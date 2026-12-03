@@ -23,9 +23,6 @@ import {
   Bell,
   Eye,
   Crown,
-  Flame,
-  Users,
-  Landmark,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
@@ -43,14 +40,6 @@ import {
   CategoryDTO,
   ProductDTO,
 } from '@/services/productService';
-
-const OCCASION_STORES = [
-  { id: 'All', label: 'All Occasions', tagline: 'Full Couture Archive' },
-  { id: 'Bridal', label: 'Bridal', tagline: 'Trousseau, Sherwanis & Heirloom Zardozi' },
-  { id: 'Festive & Diwali', label: 'Festive & Diwali', tagline: 'Jewel Silks, Bundis & Kani Shawls' },
-  { id: 'Wedding Guest', label: 'Wedding Guest', tagline: 'Paithani Drapes & Velvet Bandhgalas' },
-  { id: 'Puja & Temple', label: 'Puja & Temple', tagline: 'Pure Muga, Gadwal & Mulberry Kurtas' },
-] as const;
 
 // Fallback curated categories for offline/guest view
 const FALLBACK_CATEGORIES: CategoryDTO[] = [
@@ -602,52 +591,6 @@ export const HomePage: React.FC = () => {
                 <span className="text-xs font-medium text-slate-500">
                   Showing <strong className="text-[#881337]">{products.length}</strong> curated creations
                 </span>
-              </div>
-
-              {/* Curated Occasion Store Pills */}
-              <div className="bg-gradient-to-r from-rose-50/80 via-white to-amber-50/70 rounded-3xl border border-rose-100 p-4 shadow-xs">
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#881337]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#881337]">
-                      Curated Occasion Stores
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-500 hidden sm:inline">
-                    {OCCASION_STORES.find((o) => o.id === selectedOccasion)?.tagline}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {OCCASION_STORES.map((occ) => {
-                    const active = selectedOccasion === occ.id;
-                    const IconComp =
-                      occ.id === 'Bridal'
-                        ? Crown
-                        : occ.id === 'Festive & Diwali'
-                          ? Flame
-                          : occ.id === 'Wedding Guest'
-                            ? Users
-                            : occ.id === 'Puja & Temple'
-                              ? Landmark
-                              : Sparkles;
-                    return (
-                      <button
-                        key={occ.id}
-                        type="button"
-                        onClick={() => setSelectedOccasion(occ.id)}
-                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-semibold transition-all cursor-pointer border ${
-                          active
-                            ? 'bg-[#881337] text-white border-[#881337] shadow-md shadow-rose-950/15 scale-[1.01]'
-                            : 'bg-white text-slate-700 border-rose-200/80 hover:border-[#881337]/50 hover:bg-rose-50/60'
-                        }`}
-                      >
-                        <IconComp className={`w-3.5 h-3.5 ${active ? 'text-amber-200' : 'text-[#881337]'}`} />
-                        <span>{occ.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
             </div>
 

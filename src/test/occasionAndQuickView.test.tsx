@@ -82,7 +82,7 @@ describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () =>
     vi.mocked(productService.getProducts).mockResolvedValue(SAMPLE_PRODUCTS);
   });
 
-  it('filters catalog by Men/Women tabs and Occasion Store pills on HomePage', async () => {
+  it('filters catalog by Men/Women tabs and Haute Couture price band on HomePage', async () => {
     render(
       <BrowserRouter>
         <HomePage />
@@ -100,17 +100,10 @@ describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () =>
       );
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Festive & Diwali' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Haute Couture ₹55,000+' }));
     await waitFor(() => {
       expect(productService.getProducts).toHaveBeenCalledWith(
-        expect.objectContaining({ audience: 'MEN', occasion: 'Festive & Diwali' })
-      );
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Puja & Temple' }));
-    await waitFor(() => {
-      expect(productService.getProducts).toHaveBeenCalledWith(
-        expect.objectContaining({ occasion: 'Puja & Temple' })
+        expect.objectContaining({ audience: 'MEN', minPrice: 55000 })
       );
     });
   });
