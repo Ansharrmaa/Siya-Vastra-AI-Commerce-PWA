@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Sparkles,
   ShoppingBag,
@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Plus,
   Minus,
-  Search,
   SlidersHorizontal,
   X,
   Bell,
@@ -155,15 +154,16 @@ export const HomePage: React.FC = () => {
   } = useCart();
   const { wishlistIds, toggleWishlist: togglePersistedWishlist } = useWishlist();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const debouncedQuery = (searchParams.get('q') || '').trim();
   const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [selectedAudience, setSelectedAudience] = useState<'ALL' | AudienceSegment>('ALL');
   const [selectedOccasion, setSelectedOccasion] = useState<string>('All');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [debouncedQuery, setDebouncedQuery] = useState<string>('');
   const [priceBand, setPriceBand] = useState<'all' | 'under15k' | '15to35k' | 'above35k' | 'haute55k'>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest'>('default');
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
   const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(false);
 
@@ -179,11 +179,15 @@ export const HomePage: React.FC = () => {
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
-  // Debounce search input cleanly
+  // Scroll cleanly to catalog when arriving from another page with #product-catalog or ?q=
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+    if (debouncedQuery && window.location.hash === '#product-catalog') {
+      const el = document.getElementById('product-catalog');
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [debouncedQuery]);
 
   // Fetch Live Categories & Products from backend for both guests and signed-in members
   useEffect(() => {
@@ -262,34 +266,36 @@ export const HomePage: React.FC = () => {
     setSelectedCategoryId(null);
     setSelectedAudience('ALL');
     setSelectedOccasion('All');
-    setSearchQuery('');
-    setDebouncedQuery('');
     setPriceBand('all');
     setInStockOnly(false);
     setSortBy('default');
+    if (searchParams.get('q')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('q');
+      setSearchParams(next, { replace: true });
+    }
   };
 
   const handleHeroSlideAction = (type: HeroSlideAction['type']) => {
+    const next = new URLSearchParams(searchParams);
     if (type === 'DEAL') {
       setSelectedCategoryId(null);
       setSelectedAudience('ALL');
       setSelectedOccasion('All');
-      setSearchQuery('Banarasi');
-      setDebouncedQuery('Banarasi');
+      next.set('q', 'Banarasi');
     } else if (type === 'FESTIVAL') {
       setSelectedCategoryId(null);
       setSelectedAudience('ALL');
       setSelectedOccasion('Festive & Diwali');
-      setSearchQuery('');
-      setDebouncedQuery('');
+      next.delete('q');
     } else {
       setSelectedCategoryId(null);
       setSelectedAudience('ALL');
       setSelectedOccasion('All');
-      setSearchQuery('');
-      setDebouncedQuery('');
+      next.delete('q');
       setSortBy('newest');
     }
+    setSearchParams(next, { replace: true });
     const el = document.getElementById('product-catalog');
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -394,50 +400,6 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* 2. Category Navigation Bar (Sticky beneath header) */}
-      <nav className="sticky top-20 z-30 bg-white/95 backdrop-blur-md border-b border-rose-900/10 shadow-sm py-3 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar scroll-smooth py-1 w-full">
-            <button
-              type="button"
-              onClick={() => handleSelectCategory(null)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
-                selectedCategoryId === null
-                  ? 'btn-maroon-solid shadow-rose-950/20 scale-[1.02]'
-                  : 'bg-white hover:bg-rose-50 text-slate-700 border border-rose-100 hover:border-rose-300'
-              }`}
-            >
-              All Creations
-            </button>
-
-            {categories.map((cat) => {
-              const isSelected = selectedCategoryId === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
-                    isSelected
-                      ? 'btn-maroon-solid shadow-rose-950/20 scale-[1.02]'
-                      : 'bg-white hover:bg-rose-50 text-slate-700 border border-rose-100 hover:border-rose-300'
-                  }`}
-                >
-                  {cat.name}
-                </button>
-              );
-            })}
-          </div>
-
-          {isAuthenticated && (
-            <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 flex-shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Live Catalog</span>
-            </div>
-          )}
-        </div>
-      </nav>
 
       <main className="flex-1">
         {/* ================= HERO SECTION ================= */}
@@ -555,177 +517,339 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Segmented Women / Men Switcher & Curated Occasion Stores (Nykaa Fashion style) */}
-            <div className="mb-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div
-                  role="tablist"
-                  aria-label="Shop by Wardrobe"
-                  className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-rose-100 shadow-xs"
-                >
-                  {(
-                    [
-                      { id: 'ALL', label: 'All Couture' },
-                      { id: 'WOMEN', label: 'Women' },
-                      { id: 'MEN', label: 'Men' },
-                      { id: 'UNISEX', label: 'Heirloom Shawls & Stoles' },
-                    ] as const
-                  ).map((seg) => (
-                    <button
-                      key={seg.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selectedAudience === seg.id}
-                      onClick={() => setSelectedAudience(seg.id)}
-                      className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        selectedAudience === seg.id
-                          ? 'bg-[#881337] text-white shadow-sm'
-                          : 'text-slate-600 hover:text-[#881337] hover:bg-rose-50/80'
-                      }`}
-                    >
-                      {seg.label}
-                    </button>
-                  ))}
-                </div>
-
-                <span className="text-xs font-medium text-slate-500">
-                  Showing <strong className="text-[#881337]">{products.length}</strong> curated creations
+            {/* Flipkart-Style Two-Column Filter & Sort Architecture */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Mobile Filter Drawer Toggle */}
+              <div className="lg:hidden flex items-center justify-between bg-white rounded-2xl border border-rose-100 px-4 py-3 shadow-xs">
+                <span className="text-xs font-bold text-slate-800">
+                  Showing <strong className="text-[#881337]">{products.length}</strong> creations
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-[#881337] text-xs font-bold border border-rose-200 cursor-pointer"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>{mobileFiltersOpen ? 'Hide Filters' : 'Filters'}</span>
+                </button>
               </div>
-            </div>
 
-            {/* Search, Price Filter & Sort Toolbar */}
-            <div className="mb-8 bg-white rounded-3xl border border-rose-100 p-4 shadow-sm space-y-3.5">
-              <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-                <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search sarees, Sherwani, Bandhgala, Patola, Paithani, Lehenga..."
-                    aria-label="Search products"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-2xl border border-rose-100 bg-[#faf8f6] text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#881337]"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="Clear search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+              {/* Left Sticky Filter Sidebar */}
+              <aside
+                aria-label="Catalog Filters"
+                className={`${
+                  mobileFiltersOpen ? 'block' : 'hidden lg:block'
+                } lg:col-span-3 bg-white rounded-2xl border border-rose-100 shadow-xs lg:sticky lg:top-24 divide-y divide-rose-100/80`}
+              >
+                {/* Sidebar Header + Clear All */}
+                <div className="p-4 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-serif font-bold text-slate-900 flex items-center gap-2">
+                      <SlidersHorizontal className="w-4 h-4 text-[#881337]" />
+                      <span>Filters</span>
+                    </h3>
+                    {(selectedCategoryId !== null ||
+                      selectedAudience !== 'ALL' ||
+                      selectedOccasion !== 'All' ||
+                      debouncedQuery !== '' ||
+                      priceBand !== 'all' ||
+                      inStockOnly ||
+                      sortBy !== 'default') && (
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="text-[11px] font-bold uppercase tracking-wider text-[#881337] hover:underline cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Active Filter Dismiss Chips */}
+                  {(selectedCategoryId !== null ||
+                    selectedAudience !== 'ALL' ||
+                    debouncedQuery !== '' ||
+                    priceBand !== 'all' ||
+                    inStockOnly) && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {debouncedQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = new URLSearchParams(searchParams);
+                            next.delete('q');
+                            setSearchParams(next, { replace: true });
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-[#881337] cursor-pointer"
+                        >
+                          <span>"{debouncedQuery}"</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                      {selectedAudience !== 'ALL' && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedAudience('ALL')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-[#881337] cursor-pointer"
+                        >
+                          <span>{selectedAudience === 'MEN' ? 'Men' : selectedAudience === 'WOMEN' ? 'Women' : 'Unisex'}</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                      {selectedCategoryId !== null && (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectCategory(null)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-[#881337] cursor-pointer"
+                        >
+                          <span>{categories.find((c) => c.id === selectedCategoryId)?.name || 'Category'}</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                      {priceBand !== 'all' && (
+                        <button
+                          type="button"
+                          onClick={() => setPriceBand('all')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-[#881337] cursor-pointer"
+                        >
+                          <span>
+                            {priceBand === 'under15k'
+                              ? 'Under ₹15k'
+                              : priceBand === '15to35k'
+                                ? '₹15k–₹35k'
+                                : priceBand === 'above35k'
+                                  ? 'Luxury ₹35k+'
+                                  : 'Haute ₹55k+'}
+                          </span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                      {inStockOnly && (
+                        <button
+                          type="button"
+                          onClick={() => setInStockOnly(false)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-semibold text-[#881337] cursor-pointer"
+                        >
+                          <span>In Stock</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl border border-rose-100 bg-[#faf8f6] text-xs font-semibold text-slate-700 cursor-pointer">
+                {/* Filter Group 1: Wardrobe (Women / Men / Unisex) */}
+                <div className="p-4 space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Wardrobe
+                  </div>
+                  <div role="tablist" aria-label="Shop by Wardrobe" className="space-y-1">
+                    {(
+                      [
+                        { id: 'ALL', label: 'All Couture' },
+                        { id: 'WOMEN', label: 'Women' },
+                        { id: 'MEN', label: 'Men' },
+                        { id: 'UNISEX', label: 'Heirloom Shawls & Stoles' },
+                      ] as const
+                    ).map((seg) => {
+                      const active = selectedAudience === seg.id;
+                      return (
+                        <button
+                          key={seg.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setSelectedAudience(seg.id)}
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#881337] text-white'
+                              : 'text-slate-700 hover:bg-rose-50/70'
+                          }`}
+                        >
+                          <span>{seg.label}</span>
+                          {active && <Check className="w-3.5 h-3.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Filter Group 2: Categories */}
+                <div className="p-4 space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Categories
+                  </div>
+                  <div className="space-y-1 max-h-60 overflow-y-auto pr-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCategory(null)}
+                      className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                        selectedCategoryId === null
+                          ? 'bg-rose-50 text-[#881337] font-bold'
+                          : 'text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>All Creations</span>
+                      {selectedCategoryId === null && <Check className="w-3.5 h-3.5 text-[#881337]" />}
+                    </button>
+                    {categories.map((cat) => {
+                      const active = selectedCategoryId === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => handleSelectCategory(cat.id)}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                            active
+                              ? 'bg-rose-50 text-[#881337] font-bold'
+                              : 'text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span className="truncate pr-2">{cat.name}</span>
+                          {active && <Check className="w-3.5 h-3.5 text-[#881337] flex-shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Filter Group 3: Price Range */}
+                <div className="p-4 space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Price Range
+                  </div>
+                  <div className="space-y-1">
+                    {(
+                      [
+                        { id: 'all', label: 'All Prices' },
+                        { id: 'under15k', label: 'Under ₹15,000' },
+                        { id: '15to35k', label: '₹15,000 – ₹35,000' },
+                        { id: 'above35k', label: 'Luxury ₹35,000+' },
+                        { id: 'haute55k', label: 'Haute Couture ₹55,000+' },
+                      ] as const
+                    ).map((band) => {
+                      const active = priceBand === band.id;
+                      return (
+                        <button
+                          key={band.id}
+                          type="button"
+                          onClick={() => setPriceBand(band.id)}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                            active
+                              ? 'bg-rose-50 text-[#881337] font-bold'
+                              : 'text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{band.label}</span>
+                          {active && <Check className="w-3.5 h-3.5 text-[#881337]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Filter Group 4: Availability */}
+                <div className="p-4 space-y-2.5">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Availability
+                  </div>
+                  <label className="flex items-center gap-2.5 px-2 py-1 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={inStockOnly}
                       onChange={(e) => setInStockOnly(e.target.checked)}
-                      className="accent-[#881337]"
+                      className="w-4 h-4 accent-[#881337] rounded cursor-pointer"
                     />
-                    <span>In Stock Only</span>
+                    <span>Exclude Out of Stock</span>
                   </label>
+                </div>
+              </aside>
 
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl border border-rose-100 bg-[#faf8f6]">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#881337]" />
-                    <select
-                      value={sortBy}
-                      onChange={(e) =>
-                        setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc' | 'newest')
-                      }
-                      aria-label="Sort products"
-                      className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer"
-                    >
-                      <option value="default">Sort: Featured</option>
-                      <option value="price_asc">Price: Low to High</option>
-                      <option value="price_desc">Price: High to Low</option>
-                      <option value="newest">Newest Creations</option>
-                    </select>
+              {/* Right Main Catalog: Flipkart-style Sort By Underline Bar + 3-Column Grid */}
+              <div className="lg:col-span-9 space-y-5">
+                {/* Clean Flipkart Sort & Summary Header Strip */}
+                <div className="bg-white rounded-2xl border border-rose-100 px-4 sm:px-5 pt-3.5 pb-0 shadow-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-slate-600 font-medium">
+                      Showing <strong className="text-slate-900">{products.length}</strong> curated{' '}
+                      {products.length === 1 ? 'creation' : 'creations'}
+                      {debouncedQuery && (
+                        <span>
+                          {' '}
+                          for <strong className="text-[#881337]">"{debouncedQuery}"</strong>
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  {/* Horizontal Sort By Tabs */}
+                  <div
+                    role="tablist"
+                    aria-label="Sort products"
+                    className="flex items-center gap-5 sm:gap-7 overflow-x-auto no-scrollbar border-t border-rose-50 pt-2.5"
+                  >
+                    <span className="text-xs font-bold text-slate-800 whitespace-nowrap pb-2.5">
+                      Sort By
+                    </span>
+                    {(
+                      [
+                        { id: 'default', label: 'Featured' },
+                        { id: 'price_asc', label: 'Price -- Low to High' },
+                        { id: 'price_desc', label: 'Price -- High to Low' },
+                        { id: 'newest', label: 'Newest First' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = sortBy === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setSortBy(opt.id)}
+                          className={`pb-2.5 text-xs whitespace-nowrap transition-colors border-b-2 cursor-pointer ${
+                            active
+                              ? 'border-[#881337] text-[#881337] font-bold'
+                              : 'border-transparent text-slate-600 hover:text-[#881337] font-medium'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-rose-100/60">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
-                    Price:
-                  </span>
-                  {(
-                    [
-                      { id: 'all', label: 'All Prices' },
-                      { id: 'under15k', label: 'Under ₹15,000' },
-                      { id: '15to35k', label: '₹15,000 – ₹35,000' },
-                      { id: 'above35k', label: 'Luxury ₹35,000+' },
-                      { id: 'haute55k', label: 'Haute Couture ₹55,000+' },
-                    ] as const
-                  ).map((band) => (
-                    <button
-                      key={band.id}
-                      type="button"
-                      onClick={() => setPriceBand(band.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                        priceBand === band.id
-                          ? 'bg-[#881337] text-white shadow-sm'
-                          : 'bg-rose-50/70 text-slate-700 hover:bg-rose-100'
-                      }`}
-                    >
-                      {band.label}
-                    </button>
-                  ))}
-                </div>
-
-                {(selectedCategoryId !== null ||
-                  selectedAudience !== 'ALL' ||
-                  selectedOccasion !== 'All' ||
-                  debouncedQuery !== '' ||
-                  priceBand !== 'all' ||
-                  inStockOnly ||
-                  sortBy !== 'default') && (
-                  <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="text-xs font-semibold text-[#881337] hover:underline cursor-pointer"
-                  >
-                    Reset All Filters ({products.length} shown)
-                  </button>
+                {/* Loading Spinner */}
+                {isLoadingProducts && (
+                  <div className="py-16 flex flex-col items-center justify-center gap-3">
+                    <RefreshCw className="w-8 h-8 text-rose-900 animate-spin" />
+                    <p className="text-xs text-slate-500 font-medium">
+                      Loading authentic handloom masterworks...
+                    </p>
+                  </div>
                 )}
-              </div>
-            </div>
 
-            {/* Loading Spinner */}
-            {isLoadingProducts && (
-              <div className="py-16 flex flex-col items-center justify-center gap-3">
-                <RefreshCw className="w-8 h-8 text-rose-900 animate-spin" />
-                <p className="text-xs text-slate-500 font-medium">
-                  Loading authentic handloom masterworks...
-                </p>
-              </div>
-            )}
-
-            {/* Product Grid */}
-            {!isLoadingProducts && products.length === 0 ? (
-              <div className="py-16 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm">
-                <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                <h3 className="text-base font-serif font-bold text-slate-800">
-                  No products found
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Try selecting another category or check back soon for our new releases.
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="mt-4 px-4 py-2 rounded-xl btn-maroon-solid text-xs font-semibold"
-                >
-                  View All Products
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
+                {/* Product Grid */}
+                {!isLoadingProducts && products.length === 0 ? (
+                  <div className="py-16 text-center rounded-3xl bg-white border border-rose-100 p-8 shadow-sm">
+                    <ShoppingBag className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                    <h3 className="text-base font-serif font-bold text-slate-800">
+                      No products found
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Try selecting another filter or clear your search query.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleResetFilters}
+                      className="mt-4 px-4 py-2 rounded-xl btn-maroon-solid text-xs font-semibold cursor-pointer"
+                    >
+                      View All Products
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {products.map((product) => {
                   const isFavorited = wishlistIds.includes(product.id);
                   const displayImage =
@@ -918,6 +1042,8 @@ export const HomePage: React.FC = () => {
                 })}
               </div>
             )}
+              </div>
+            </div>
           </div>
         </section>
 

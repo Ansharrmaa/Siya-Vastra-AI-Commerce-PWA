@@ -75,14 +75,14 @@ const SAMPLE_PRODUCTS: ProductDTO[] = [
   },
 ];
 
-describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () => {
+describe('Navbar Search, Flipkart-Style Filters, Sort Tabs & Quick View Modal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
     vi.mocked(productService.getProducts).mockResolvedValue(SAMPLE_PRODUCTS);
   });
 
-  it('filters catalog by Men/Women tabs and Haute Couture price band on HomePage', async () => {
+  it('keeps search in Navbar only, filters via Flipkart left sidebar, and sorts via Sort By tabs', async () => {
     render(
       <BrowserRouter>
         <HomePage />
@@ -93,6 +93,14 @@ describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () =>
       await screen.findByText('Maharaja Ivory Raw Silk Zardozi Sherwani')
     ).toBeInTheDocument();
 
+    // Search input lives inside the top <header> navbar only
+    const navbarSearch = screen.getByRole('search', {
+      name: /Search Siya Vastra catalog/i,
+    });
+    expect(navbarSearch.closest('header')).not.toBeNull();
+    expect(screen.getAllByPlaceholderText(/Search/i).every((el) => Boolean(el.closest('header')))).toBe(true);
+
+    // Filter by Wardrobe (Men) & Price Range in left sidebar
     fireEvent.click(screen.getByRole('tab', { name: 'Men' }));
     await waitFor(() => {
       expect(productService.getProducts).toHaveBeenCalledWith(
@@ -104,6 +112,24 @@ describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () =>
     await waitFor(() => {
       expect(productService.getProducts).toHaveBeenCalledWith(
         expect.objectContaining({ audience: 'MEN', minPrice: 55000 })
+      );
+    });
+
+    // Flipkart Sort By underline tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Price -- High to Low' }));
+    await waitFor(() => {
+      expect(productService.getProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ sort: 'price_desc' })
+      );
+    });
+
+    // Navbar search filters catalog via URL param ?q=Banarasi
+    const searchInput = screen.getByLabelText('Search products');
+    fireEvent.change(searchInput, { target: { value: 'Banarasi' } });
+    fireEvent.submit(navbarSearch);
+    await waitFor(() => {
+      expect(productService.getProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'Banarasi' })
       );
     });
   });

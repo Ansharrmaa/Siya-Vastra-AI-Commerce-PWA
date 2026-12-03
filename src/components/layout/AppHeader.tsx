@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LogOut,
   ShoppingBag,
@@ -10,6 +10,8 @@ import {
   Package,
   Heart,
   LifeBuoy,
+  Search,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
@@ -29,8 +31,36 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const { wishlistCount } = useWishlist();
   const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') || '';
+  const [searchText, setSearchText] = useState(urlQuery);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const isStorefrontRoute =
+    location.pathname === '/' || location.pathname === '/customerhome';
+
+  useEffect(() => {
+    setSearchText(urlQuery);
+  }, [urlQuery]);
+
+  // Live debounce search directly on storefront without losing input focus
+  useEffect(() => {
+    if (!isStorefrontRoute) return;
+    const trimmed = searchText.trim();
+    if (trimmed === urlQuery.trim()) return;
+    const timer = setTimeout(() => {
+      const next = new URLSearchParams(searchParams);
+      if (trimmed) {
+        next.set('q', trimmed);
+      } else {
+        next.delete('q');
+      }
+      setSearchParams(next, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchText, isStorefrontRoute, urlQuery, searchParams, setSearchParams]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -46,6 +76,36 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchText.trim();
+    if (isStorefrontRoute) {
+      const next = new URLSearchParams(searchParams);
+      if (trimmed) next.set('q', trimmed);
+      else next.delete('q');
+      setSearchParams(next, { replace: true });
+      const el = document.getElementById('product-catalog');
+      if (el && typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    } else {
+      navigate(
+        trimmed
+          ? `/customerhome?q=${encodeURIComponent(trimmed)}#product-catalog`
+          : '/customerhome#product-catalog'
+      );
+    }
+  };
+
+  const handleClearSearch = () => {
+    setSearchText('');
+    if (isStorefrontRoute) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('q');
+      setSearchParams(next, { replace: true });
+    }
+  };
+
   const handleLogout = async () => {
     setDropdownOpen(false);
     await logout();
@@ -53,7 +113,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-surface border-b border-rose-900/10 backdrop-blur-md bg-white/80">
+    <header className="sticky top-0 z-40 glass-surface border-b border-rose-900/10 backdrop-blur-md bg-white/85">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand Logo — Navigates to /customerhome */}
         <Link to="/customerhome" className="flex items-center gap-3 group flex-shrink-0">
@@ -71,6 +131,41 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             </span>
           </div>
         </Link>
+
+        {/* Centered Search Bar in Navbar Only */}
+        <form
+          onSubmit={handleSearchSubmit}
+          role="search"
+          aria-label="Search Siya Vastra catalog"
+          className="hidden md:flex flex-1 max-w-xl mx-2 relative"
+        >
+          <Search className="w-4 h-4 text-[#881337]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Search for Sarees, Sherwanis, Bandhgalas, Patola, Lehengas..."
+            aria-label="Search products"
+            className="w-full pl-10 pr-20 py-2.5 rounded-2xl border border-rose-200/80 bg-[#faf8f6] text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#881337] shadow-2xs transition-colors"
+          />
+          {searchText && (
+            <button
+              type="button"
+              onClick={handleClearSearch}
+              aria-label="Clear search"
+              className="absolute right-12 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label="Submit search"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl bg-[#881337] text-white text-[11px] font-bold hover:bg-[#9f1239] transition-colors cursor-pointer"
+          >
+            Go
+          </button>
+        </form>
 
         {/* Right Section: Wishlist + Cart Icon + Profile Dropdown or Auth Actions */}
         <div className="flex items-center gap-3 sm:gap-4">
@@ -237,6 +332,38 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Compact Mobile Search Bar inside Navbar */}
+      <div className="md:hidden px-4 pb-3">
+        <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+          <Search className="w-4 h-4 text-[#881337]/70 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Search Sarees, Sherwanis, Bandhgalas..."
+            aria-label="Mobile search products"
+            className="w-full pl-9 pr-14 py-2 rounded-xl border border-rose-200 bg-[#faf8f6] text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#881337]"
+          />
+          {searchText && (
+            <button
+              type="button"
+              onClick={handleClearSearch}
+              aria-label="Clear mobile search"
+              className="absolute right-9 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+          <button
+            type="submit"
+            aria-label="Go"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg bg-[#881337] text-white text-[10px] font-bold"
+          >
+            Go
+          </button>
+        </form>
       </div>
     </header>
   );

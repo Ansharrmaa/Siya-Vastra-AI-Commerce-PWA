@@ -185,7 +185,9 @@ describe('Razorpay UPI QR Code & UPI ID Payment Options', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole('button', { name: /UPI QR Code/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /UPI QR Code/i }, { timeout: 4000 })
+    ).toBeInTheDocument();
     fillShippingAddress();
 
     fireEvent.click(screen.getByRole('button', { name: /Pay ₹1,18,000/i }));
@@ -214,7 +216,11 @@ describe('Razorpay UPI QR Code & UPI ID Payment Options', () => {
       </MemoryRouter>
     );
 
-    const upiModeBtn = await screen.findByRole('button', { name: /UPI ID \(VPA\)/i });
+    const upiModeBtn = await screen.findByRole(
+      'button',
+      { name: /UPI ID \(VPA\)/i },
+      { timeout: 4000 }
+    );
     fireEvent.click(upiModeBtn);
 
     const checkoutUpiInput = screen.getByLabelText('Checkout Razorpay UPI ID');

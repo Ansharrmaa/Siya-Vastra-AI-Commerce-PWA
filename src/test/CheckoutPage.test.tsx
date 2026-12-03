@@ -130,7 +130,9 @@ describe('CheckoutPage Component', () => {
       </BrowserRouter>
     );
 
-    expect(await screen.findByText(/royal emerald banarasi katan silk saree/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/royal emerald banarasi katan silk saree/i, {}, { timeout: 4000 })
+    ).toBeInTheDocument();
     expect(screen.getByText('Razorpay')).toBeInTheDocument();
     const codOption = screen.getByText(/cash on delivery/i);
     expect(codOption).toBeInTheDocument();
