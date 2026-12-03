@@ -1060,6 +1060,9 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
+        {/* ================= RECENTLY VIEWED COUTURE ================= */}
+        <RecentlyViewedRail liveCatalog={products} />
+
         {/* ================= BRAND PROMISES ================= */}
         <section className="py-16 px-4 sm:px-6 lg:px-8 bg-rose-50/40 border-y border-rose-900/5">
           <div className="max-w-7xl mx-auto">
@@ -1122,9 +1125,6 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         </section>
-
-        {/* ================= RECENTLY VIEWED COUTURE ================= */}
-        <RecentlyViewedRail liveCatalog={products} />
 
         {/* ================= VIP PRIVÉ NEWSLETTER ================= */}
         <section className="py-16 px-4 sm:px-6 lg:px-8">
