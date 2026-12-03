@@ -349,7 +349,8 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
 
         <input
           ref={inputRef}
-          type="search"
+          type="text"
+          role="searchbox"
           value={searchText}
           onFocus={() => setIsOpen(true)}
           onChange={(e) => {
