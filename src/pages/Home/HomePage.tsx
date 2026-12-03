@@ -28,6 +28,7 @@ import {
   Landmark,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
 import { RecentlyViewedRail } from '@/components/common/RecentlyViewedRail';
@@ -273,6 +274,33 @@ export const HomePage: React.FC = () => {
     setSortBy('default');
   };
 
+  const handleHeroSlideAction = (type: HeroSlideAction['type']) => {
+    if (type === 'DEAL') {
+      setSelectedCategoryId(null);
+      setSelectedAudience('ALL');
+      setSelectedOccasion('All');
+      setSearchQuery('Banarasi');
+      setDebouncedQuery('Banarasi');
+    } else if (type === 'FESTIVAL') {
+      setSelectedCategoryId(null);
+      setSelectedAudience('ALL');
+      setSelectedOccasion('Festive & Diwali');
+      setSearchQuery('');
+      setDebouncedQuery('');
+    } else {
+      setSelectedCategoryId(null);
+      setSelectedAudience('ALL');
+      setSelectedOccasion('All');
+      setSearchQuery('');
+      setDebouncedQuery('');
+      setSortBy('newest');
+    }
+    const el = document.getElementById('product-catalog');
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   const toggleWishlist = async (id: number, name: string) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { message: 'Please sign in to save items to your wishlist' } });
@@ -488,35 +516,9 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Hero Visual */}
+              {/* Right Hero Visual — Auto-Advancing Promo Slideshow */}
               <div className="lg:col-span-5 relative">
-                <div className="relative rounded-3xl overflow-hidden glass-surface-elevated p-3 shadow-2xl border border-rose-200/50 bg-white/40">
-                  <div className="relative aspect-[3/4] rounded-2xl overflow-hidden">
-                    <img
-                      src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=85"
-                      alt="Siya Vastra Royal Banarasi Silk Saree"
-                      className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/10" />
-
-                    <div className="absolute bottom-4 left-4 right-4 p-4 rounded-2xl glass-surface border border-white/40 text-slate-900 space-y-1 bg-white/80">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-maroon-800 tracking-wider uppercase text-[11px]">
-                          Masterpiece No. 402
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" /> In Stock
-                        </span>
-                      </div>
-                      <h4 className="font-serif font-bold text-base text-slate-900">
-                        Varanasi Heirloom Gold Zari Drape
-                      </h4>
-                      <p className="text-xs text-slate-600">
-                        Woven across 24 days on hand-operated jacquard pit looms.
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <HeroShowcaseCarousel onSelectSlideAction={handleHeroSlideAction} />
               </div>
             </div>
           </div>
