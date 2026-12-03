@@ -56,6 +56,7 @@ declare global {
 
 export const CheckoutPage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const { refreshCartCount, isMergingGuestCart = false } = useCart();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -122,6 +123,11 @@ export const CheckoutPage: React.FC = () => {
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
+      return;
+    }
+
+    if (isAdmin) {
+      setIsLoading(false);
       return;
     }
 
@@ -537,6 +543,44 @@ export const CheckoutPage: React.FC = () => {
     : appliedCoupon
     ? appliedCoupon.finalTotal
     : cart?.summary.total || 0;
+
+  if (isAdmin) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#faf8f6]">
+        <AppHeader />
+        <main className="flex-1 py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full flex items-center justify-center">
+          <div className="w-full rounded-3xl bg-white border border-amber-200 p-8 sm:p-10 text-center shadow-sm space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-800">
+              <ShieldCheck className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900">
+                Administrator Checkout Restricted
+              </h1>
+              <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                Administrator accounts are not permitted to initiate payments or submit customer orders. Use a customer account for storefront purchases.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                to="/admin/dashboard"
+                className="btn-maroon-solid inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-semibold shadow-md"
+              >
+                <span>Return to Admin Dashboard</span>
+              </Link>
+              <Link
+                to="/customerhome"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border border-rose-200 text-xs sm:text-sm font-semibold text-rose-900 hover:bg-rose-50 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Preview Storefront</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f6]">

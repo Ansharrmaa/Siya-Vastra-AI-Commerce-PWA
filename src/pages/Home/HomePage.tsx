@@ -148,6 +148,7 @@ const FALLBACK_PRODUCTS: ProductDTO[] = [
 
 export const HomePage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const {
     addToCart: addToCartContext,
     itemQuantities,
@@ -504,6 +505,13 @@ export const HomePage: React.FC = () => {
                       className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
                     >
                       <span>Join The Privé Club</span>
+                    </Link>
+                  ) : isAdmin ? (
+                    <Link
+                      to="/admin/dashboard"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
+                    >
+                      <span>Open Admin Console</span>
                     </Link>
                   ) : (
                     <Link
@@ -936,18 +944,20 @@ export const HomePage: React.FC = () => {
 
                           {/* Wishlist & Quick View Floating Actions */}
                           <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => toggleWishlist(product.id, product.name)}
-                              aria-label="Save to Wishlist"
-                              className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm cursor-pointer"
-                            >
-                              <Heart
-                                className={`w-4 h-4 ${
-                                  isFavorited ? 'fill-red-500 text-red-500' : ''
-                                }`}
-                              />
-                            </button>
+                            {!isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => toggleWishlist(product.id, product.name)}
+                                aria-label="Save to Wishlist"
+                                className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm cursor-pointer"
+                              >
+                                <Heart
+                                  className={`w-4 h-4 ${
+                                    isFavorited ? 'fill-red-500 text-red-500' : ''
+                                  }`}
+                                />
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setQuickViewProduct(product)}
@@ -1044,7 +1054,16 @@ export const HomePage: React.FC = () => {
                           </div>
                         </div>
 
-                        {(itemQuantities[product.id] || 0) > 0 ? (
+                        {isAdmin ? (
+                          <Link
+                            to="/admin/dashboard"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 text-[11px] font-bold transition-colors"
+                            title="Ordering disabled for Admin accounts"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                            <span>Admin Preview</span>
+                          </Link>
+                        ) : (itemQuantities[product.id] || 0) > 0 ? (
                           <div className="inline-flex items-center border border-rose-300 rounded-xl bg-rose-50/70 shadow-sm overflow-hidden">
                             <button
                               type="button"

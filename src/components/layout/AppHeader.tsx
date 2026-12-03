@@ -27,6 +27,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   onOpenCart,
 }) => {
   const { user, isAuthenticated, logout } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const { cartCount: contextCartCount } = useCart();
   const { wishlistCount } = useWishlist();
   const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
@@ -65,9 +66,21 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         {/* Smart Search Command Bar in Navbar Only */}
         <NavbarSearch variant="desktop" />
 
-        {/* Right Section: Wishlist + Cart Icon + Profile Dropdown or Auth Actions */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          {isAuthenticated && (
+        {/* Right Section: Admin Return CTA OR Wishlist + Cart Icon + Profile Dropdown / Auth Actions */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {isAdmin && (
+            <Link
+              to="/admin/dashboard"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[#881337] hover:bg-[#6d0f2b] text-white text-xs sm:text-sm font-semibold shadow-md shadow-rose-950/20 transition-all whitespace-nowrap"
+              aria-label="Return to Admin Dashboard"
+            >
+              <LayoutDashboard className="w-4 h-4 flex-shrink-0" />
+              <span className="hidden lg:inline">Admin Dashboard</span>
+              <span className="lg:hidden">Admin</span>
+            </Link>
+          )}
+
+          {isAuthenticated && !isAdmin && (
             <button
               type="button"
               onClick={() => navigate('/wishlist')}
@@ -83,20 +96,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             </button>
           )}
 
-          {/* Cart Icon — Navigates to /cart per ARCHITECTURE.md */}
-          <button
-            type="button"
-            onClick={onOpenCart || (() => navigate('/cart'))}
-            className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors border border-rose-100 shadow-sm cursor-pointer"
-            aria-label="View Shopping Cart"
-          >
-            <ShoppingBag className="w-5 h-5 text-slate-800" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#881337] text-white text-[11px] font-bold flex items-center justify-center shadow-md animate-pulse">
-                {cartCount > 99 ? '99+' : cartCount}
-              </span>
-            )}
-          </button>
+          {/* Cart Icon — Only for Guests & Customers (Admins cannot place orders) */}
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={onOpenCart || (() => navigate('/cart'))}
+              className="relative p-2.5 rounded-xl text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors border border-rose-100 shadow-sm cursor-pointer"
+              aria-label="View Shopping Cart"
+            >
+              <ShoppingBag className="w-5 h-5 text-slate-800" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#881337] text-white text-[11px] font-bold flex items-center justify-center shadow-md animate-pulse">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
+            </button>
+          )}
 
           {/* Profile Dropdown (Logged-In User) */}
           {isAuthenticated && user ? (
@@ -116,7 +131,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     {user.username}
                   </span>
                   <span className="text-[10px] text-rose-800 font-medium leading-none">
-                    Privé Member
+                    {isAdmin ? 'Administrator' : 'Privé Member'}
                   </span>
                 </div>
                 <ChevronDown
@@ -134,7 +149,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     <div className="flex items-center gap-2">
                       <Sparkles className="w-3.5 h-3.5 text-rose-700" />
                       <span className="text-[10px] uppercase font-bold tracking-wider text-rose-900">
-                        Siya Vastra Privé
+                        {isAdmin ? 'Atelier Administrator' : 'Siya Vastra Privé'}
                       </span>
                     </div>
                     <p className="text-sm font-bold text-slate-900 mt-0.5 truncate">
@@ -145,48 +160,61 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
                   {/* Links */}
                   <div className="py-1">
-                    <Link
-                      to="/orders"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
-                    >
-                      <Package className="w-4 h-4 text-slate-500" />
-                      <span>Orders</span>
-                    </Link>
+                    {isAdmin ? (
+                      <Link
+                        to="/admin/dashboard"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#881337] bg-rose-50/70 hover:bg-rose-100/70 transition-colors"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-[#881337]" />
+                        <span>Back to Admin Dashboard</span>
+                      </Link>
+                    ) : (
+                      <>
+                        <Link
+                          to="/orders"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                        >
+                          <Package className="w-4 h-4 text-slate-500" />
+                          <span>Orders</span>
+                        </Link>
 
-                    <Link
-                      to="/wishlist"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Heart className="w-4 h-4 text-slate-500" />
-                        <span>Saved Wishlist</span>
-                      </span>
-                      {wishlistCount > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-[#881337] text-[10px] font-bold">
-                          {wishlistCount}
-                        </span>
-                      )}
-                    </Link>
+                        <Link
+                          to="/wishlist"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center justify-between px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <Heart className="w-4 h-4 text-slate-500" />
+                            <span>Saved Wishlist</span>
+                          </span>
+                          {wishlistCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-[#881337] text-[10px] font-bold">
+                              {wishlistCount}
+                            </span>
+                          )}
+                        </Link>
 
-                    <Link
-                      to="/dashboard"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-slate-500" />
-                      <span>Member Dashboard</span>
-                    </Link>
+                        <Link
+                          to="/dashboard"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                        >
+                          <LayoutDashboard className="w-4 h-4 text-slate-500" />
+                          <span>Member Dashboard</span>
+                        </Link>
 
-                    <Link
-                      to="/support"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
-                    >
-                      <LifeBuoy className="w-4 h-4 text-slate-500" />
-                      <span>Concierge Support</span>
-                    </Link>
+                        <Link
+                          to="/support"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-slate-700 hover:text-rose-900 hover:bg-rose-50/80 transition-colors"
+                        >
+                          <LifeBuoy className="w-4 h-4 text-slate-500" />
+                          <span>Concierge Support</span>
+                        </Link>
+                      </>
+                    )}
 
                     <Link
                       to="/change-password"

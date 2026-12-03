@@ -109,6 +109,7 @@ export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const { addToCart, itemQuantities, openMiniBag } = useCart();
   const { wishlistIds, toggleWishlist } = useWishlist();
 
@@ -582,6 +583,27 @@ export const ProductDetailPage: React.FC = () => {
 
                 {/* Quantity + Action Buttons */}
                 <div className="space-y-3 pt-1">
+                  {isAdmin ? (
+                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
+                        <ShieldCheck className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-xs font-bold text-amber-950">
+                            Administrator Preview Mode
+                          </p>
+                          <p className="text-xs text-amber-800 mt-0.5">
+                            Ordering and shopping bag actions are disabled for Administrator accounts.
+                          </p>
+                        </div>
+                      </div>
+                      <Link
+                        to="/admin/dashboard"
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#881337] hover:bg-[#6d0f2b] text-white text-xs font-semibold shadow-sm whitespace-nowrap transition-colors"
+                      >
+                        <span>Return to Admin Dashboard</span>
+                      </Link>
+                    </div>
+                  ) : (
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center border border-rose-200 rounded-2xl bg-rose-50/40 overflow-hidden">
                       <button
@@ -659,6 +681,7 @@ export const ProductDetailPage: React.FC = () => {
                       <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
                     </button>
                   </div>
+                  )}
                 </div>
 
                 {/* Fabric Care & Weave Provenance Accordions */}

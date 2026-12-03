@@ -15,12 +15,13 @@ interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | undefined>(undefined);
 
 export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [wishlistProducts, setWishlistProducts] = useState<ProductDTO[]>([]);
   const [wishlistIds, setWishlistIds] = useState<number[]>([]);
 
   const refreshWishlist = useCallback(async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || isAdmin) {
       setWishlistProducts([]);
       setWishlistIds([]);
       return;
@@ -33,7 +34,7 @@ export const WishlistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setWishlistProducts([]);
       setWishlistIds([]);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isAdmin]);
 
   useEffect(() => {
     refreshWishlist();

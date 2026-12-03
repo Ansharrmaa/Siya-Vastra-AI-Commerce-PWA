@@ -34,7 +34,8 @@ import { useAuth } from '@/context/AuthContext';
 import { CartDTO } from '@/types/cart';
 
 export const CartPage: React.FC = () => {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const { refreshCartCount, isMergingGuestCart = false } = useCart();
 
   const [cart, setCart] = useState<CartDTO | null>(null);
@@ -102,10 +103,14 @@ export const CartPage: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isAdmin) {
+      setIsLoading(false);
+      return;
+    }
     if (!isMergingGuestCart) {
       loadCart();
     }
-  }, [isAuthenticated, isMergingGuestCart]);
+  }, [isAuthenticated, isAdmin, isMergingGuestCart]);
 
   // Handle quantity changes (+ and -)
   const handleUpdateQuantity = async (productId: number, currentQuantity: number, delta: number) => {
@@ -187,6 +192,45 @@ export const CartPage: React.FC = () => {
       setUpdatingId(null);
     }
   };
+
+  if (isAdmin) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#faf8f6]">
+        <AppHeader />
+        <main className="flex-1 py-16 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full flex items-center justify-center">
+          <div className="w-full rounded-3xl bg-white border border-amber-200 p-8 sm:p-10 text-center shadow-sm space-y-5">
+            <div className="w-16 h-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-800">
+              <ShieldCheck className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900">
+                Administrator Ordering Disabled
+              </h1>
+              <p className="text-sm text-slate-600 max-w-lg mx-auto leading-relaxed">
+                Administrator accounts manage inventory, orders, and concierge support and cannot maintain a customer shopping bag or place orders.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Link
+                to="/admin/dashboard"
+                className="btn-maroon-solid inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-semibold shadow-md"
+              >
+                <span>Return to Admin Dashboard</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/customerhome"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl border border-rose-200 text-xs sm:text-sm font-semibold text-rose-900 hover:bg-rose-50 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Preview Storefront</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8f6] selection:bg-maroon-800 selection:text-white">

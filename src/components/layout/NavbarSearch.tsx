@@ -317,7 +317,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
       ref={containerRef}
       className={
         isDesktop
-          ? 'hidden md:block flex-1 min-w-[260px] max-w-2xl mx-2 relative'
+          ? 'hidden md:block flex-1 min-w-0 max-w-xl mx-1 lg:mx-2 relative'
           : 'relative w-full'
       }
     >

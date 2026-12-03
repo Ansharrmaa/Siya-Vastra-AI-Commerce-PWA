@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bell,
   Heart,
+  LayoutDashboard,
   Minus,
   Plus,
   RefreshCw,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ProductDTO } from '@/services/productService';
 import { recordRecentlyViewed } from '@/services/recentlyViewedService';
+import { useAuth } from '@/context/AuthContext';
 
 interface QuickViewModalProps {
   product: ProductDTO | null;
@@ -39,6 +41,8 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   onToggleWishlist,
   onOpenNotifyMe,
 }) => {
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [tailoringNote, setTailoringNote] = useState('');
@@ -206,7 +210,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             </p>
 
             {/* Quick Bespoke Tailoring Note */}
-            {product.stock > 0 && (
+            {!isAdmin && product.stock > 0 && (
               <div className="rounded-2xl bg-rose-50/50 border border-rose-100 p-3.5 space-y-2">
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <Scissors className="w-3.5 h-3.5 text-[#881337]" />
@@ -233,6 +237,29 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
           </div>
 
           <div className="space-y-3 pt-2">
+            {isAdmin ? (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <ShieldCheck className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold text-amber-950">
+                      Admin Preview Mode
+                    </p>
+                    <p className="text-[11px] text-amber-800">
+                      Ordering and shopping bag actions are disabled for Administrator accounts.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/admin/dashboard"
+                  onClick={onClose}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#881337] hover:bg-[#6d0f2b] text-white text-xs font-semibold shadow-sm whitespace-nowrap transition-colors"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  <span>Admin Dashboard</span>
+                </Link>
+              </div>
+            ) : (
             <div className="flex flex-wrap items-center gap-2.5">
               {product.stock > 0 && (
                 <div className="flex items-center border border-rose-200 rounded-2xl bg-rose-50/40 overflow-hidden">
@@ -311,6 +338,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
                 <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
               </button>
             </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rose-100 text-[11px] text-slate-500">
               <div className="flex items-center gap-3">

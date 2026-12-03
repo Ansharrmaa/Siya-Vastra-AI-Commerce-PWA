@@ -33,7 +33,8 @@ interface CartContextType {
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [cart, setCart] = useState<CartDTO | null>(null);
   const [cartCount, setCartCount] = useState<number>(0);
   const [itemQuantities, setItemQuantities] = useState<Record<number, number>>({});
@@ -64,7 +65,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const ensureGuestCartMerged = useCallback(async () => {
-    if (!isAuthenticated || getGuestItems().length === 0) return;
+    if (!isAuthenticated || isAdmin || getGuestItems().length === 0) return;
 
     if (mergePromiseRef.current) {
       await mergePromiseRef.current;
@@ -90,6 +91,13 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [isAuthenticated]);
 
   const refreshCartCount = useCallback(async () => {
+    if (isAdmin) {
+      setCart(null);
+      setCartCount(0);
+      setItemQuantities({});
+      return;
+    }
+
     if (!isAuthenticated) {
       syncGuestBagToState();
       return;
@@ -110,7 +118,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setItemQuantities({});
       }
     }
-  }, [isAuthenticated, ensureGuestCartMerged, syncGuestBagToState]);
+  }, [isAuthenticated, isAdmin, ensureGuestCartMerged, syncGuestBagToState]);
 
   useEffect(() => {
     refreshCartCount();
@@ -122,6 +130,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     customizationNote?: string,
     productSnapshot?: GuestCartProductSnapshot
   ) => {
+    if (isAdmin) {
+      throw new Error('Administrator accounts cannot add items to bag or place customer orders.');
+    }
+
     if (!isAuthenticated) {
       addGuestItem(productId, quantity, customizationNote, productSnapshot);
       syncGuestBagToState();
@@ -133,6 +145,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateCartQuantity = async (productId: number, quantity: number) => {
+    if (isAdmin) {
+      throw new Error('Administrator accounts cannot modify a shopping bag.');
+    }
+
     if (!isAuthenticated) {
       updateGuestItemQuantity(productId, quantity);
       syncGuestBagToState();
