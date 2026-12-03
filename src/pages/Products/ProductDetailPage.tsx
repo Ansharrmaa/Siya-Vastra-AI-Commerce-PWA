@@ -22,6 +22,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { RecentlyViewedRail } from '@/components/common/RecentlyViewedRail';
 import { buildSnapshotFromProduct } from '@/services/guestCartService';
@@ -1076,6 +1077,8 @@ export const ProductDetailPage: React.FC = () => {
           setTimeout(() => setToast(null), 4000);
         }}
       />
+
+      <SiteFooter />
     </div>
   );
 };

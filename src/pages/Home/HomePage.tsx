@@ -25,6 +25,7 @@ import {
   Star,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
@@ -1204,74 +1205,20 @@ export const HomePage: React.FC = () => {
         }}
       />
 
-      {/* 4. Footer */}
-      <footer className="bg-slate-950 text-slate-400 text-xs pt-16 pb-12 border-t border-slate-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
-          {/* Brand Info */}
-          <div className="space-y-4">
-            <Link to="/" className="inline-block">
-              <span className="text-2xl font-serif font-bold tracking-tight text-white">
-                Siya <span className="text-rose-500">Vastra</span>
-              </span>
-            </Link>
-            <p className="text-slate-400 text-xs leading-relaxed max-w-sm">
-              Celebrating India’s rich textile tapestry through authentic artisanal craftsmanship,
-              timeless silken grace, and modern luxury sensibilities.
-            </p>
-          </div>
-
-          {/* Heritage Collections */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-sm tracking-wide">Women & Men Collections</h4>
-            <ul className="space-y-2">
-              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Varanasi & Kanjeevaram Silks</a></li>
-              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Men's Zardozi Sherwanis</a></li>
-              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Jodhpur Velvet Bandhgalas</a></li>
-              <li><a href="#product-catalog" className="hover:text-rose-400 transition-colors">Raw Silk Bridal Lehengas</a></li>
-            </ul>
-          </div>
-
-          {/* Client Concierge */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-sm tracking-wide">Client Concierge</h4>
-            <ul className="space-y-2">
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Custom Tailoring Guide</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Silk Care & Preservation</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Shipping & Returns</a></li>
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Stylist Assistance</a></li>
-            </ul>
-          </div>
-
-          {/* Account */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-sm tracking-wide">Member Access</h4>
-            <ul className="space-y-2">
-              {isAuthenticated ? (
-                <>
-                  <li><Link to="/dashboard" className="hover:text-rose-400 transition-colors">Active Member Portal</Link></li>
-                  <li><Link to="/change-password" className="hover:text-rose-400 transition-colors">Security Settings</Link></li>
-                </>
-              ) : (
-                <>
-                  <li><Link to="/login" className="hover:text-rose-400 transition-colors">Sign In</Link></li>
-                  <li><Link to="/register" className="hover:text-rose-400 transition-colors">Join Privé Circle</Link></li>
-                </>
-              )}
-              <li><a href="#" className="hover:text-rose-400 transition-colors">Privacy & Terms</a></li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 mt-10 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-4">
-          <div>
-            © {new Date().getFullYear()} Siya Vastra Private Limited. All rights reserved.
-          </div>
-          <div className="flex items-center gap-6">
-            <span>Handcrafted with pride in India</span>
-            <span>100% Secure Encrypted Transactions</span>
-          </div>
-        </div>
-      </footer>
+      {/* 4. Luxury Maison Footer */}
+      <SiteFooter
+        onSelectCollection={(target) => {
+          setSelectedAudience(target.audience || 'ALL');
+          setSelectedOccasion(target.occasion || 'All');
+          setSelectedCategoryId(null);
+          if (target.query) {
+            setSearchParams({ q: target.query });
+          } else {
+            setSearchParams({});
+          }
+          document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
     </div>
   );
 };
