@@ -876,35 +876,6 @@ export const HomePage: React.FC = () => {
                             />
                           </Link>
 
-                          {/* Category & Audience/Occasion Badges */}
-                          <div className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1 pointer-events-none">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white shadow-sm">
-                              {product.categoryName}
-                            </span>
-                            <div className="flex flex-wrap gap-1">
-                              {product.audience && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-white/90 text-slate-800 shadow-xs">
-                                  {product.audience === 'MEN'
-                                    ? 'Men'
-                                    : product.audience === 'UNISEX'
-                                      ? 'Unisex'
-                                      : 'Women'}
-                                </span>
-                              )}
-                              {product.occasion && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100/95 text-amber-900 shadow-xs">
-                                  {product.occasion}
-                                </span>
-                              )}
-                              {Number(product.price) >= 50000 && (
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950/90 text-amber-200 border border-amber-400/50 shadow-xs inline-flex items-center gap-0.5">
-                                  <Crown className="w-2.5 h-2.5 text-amber-300" />
-                                  Haute Atelier
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
                           {/* Wishlist & Quick View Floating Actions */}
                           <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
                             <button
@@ -942,7 +913,34 @@ export const HomePage: React.FC = () => {
                         </div>
 
                         {/* Product Title & Info */}
-                        <div className="px-1 space-y-1">
+                        <div className="px-1 space-y-1.5">
+                          {/* Category, Audience, Occasion & Atelier Tags below image */}
+                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
+                              {product.categoryName}
+                            </span>
+                            {product.audience && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-slate-800 border border-rose-200/80">
+                                {product.audience === 'MEN'
+                                  ? 'Men'
+                                  : product.audience === 'UNISEX'
+                                    ? 'Unisex'
+                                    : 'Women'}
+                              </span>
+                            )}
+                            {product.occasion && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-200/70">
+                                {product.occasion}
+                              </span>
+                            )}
+                            {Number(product.price) >= 50000 && (
+                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950 text-amber-200 border border-amber-400/50 inline-flex items-center gap-0.5">
+                                <Crown className="w-2.5 h-2.5 text-amber-300" />
+                                Haute Atelier
+                              </span>
+                            )}
+                          </div>
+
                           <div className="flex items-center justify-between text-[11px] text-slate-500">
                             <span>Stock: {product.stock} units</span>
                             <div className="flex items-center gap-1.5">

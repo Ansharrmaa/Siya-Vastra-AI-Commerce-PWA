@@ -96,11 +96,11 @@ export const WishlistPage: React.FC = () => {
                       alt={product.name}
                       className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
-                      {product.categoryName}
-                    </span>
                   </Link>
                   <div className="px-1 space-y-1">
+                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
+                      {product.categoryName}
+                    </span>
                     <Link
                       to={`/products/${product.id}`}
                       className="font-serif font-bold text-slate-900 text-sm line-clamp-2 hover:text-[#881337]"

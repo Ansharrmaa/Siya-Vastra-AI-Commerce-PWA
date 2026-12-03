@@ -405,9 +405,6 @@ export const ProductDetailPage: React.FC = () => {
                       isZoomActive ? 'scale-[1.75]' : 'scale-100'
                     }`}
                   />
-                  <span className="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-bold bg-[#881337] text-white shadow pointer-events-none">
-                    {product.categoryName}
-                  </span>
 
                   <button
                     type="button"
@@ -452,6 +449,9 @@ export const ProductDetailPage: React.FC = () => {
               <div className="lg:col-span-6 bg-white rounded-3xl border border-rose-100 p-6 sm:p-8 shadow-sm space-y-6">
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#881337] text-white text-[11px] font-bold">
+                      {product.categoryName}
+                    </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-50 text-[#881337] border border-rose-200 text-[11px] font-bold">
                       <Sparkles className="w-3 h-3" />
                       Siya Vastra Atelier

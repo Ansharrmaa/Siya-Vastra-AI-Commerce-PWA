@@ -117,9 +117,6 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               alt={product.name}
               className="w-full h-full object-cover"
             />
-            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#881337] text-white text-[10px] font-bold shadow-sm">
-              {audienceLabel}
-            </span>
           </div>
 
           {images.length > 1 && (
@@ -144,6 +141,9 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
         <div className="md:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 pr-8">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#881337] text-white text-[11px] font-bold">
+                {audienceLabel}
+              </span>
               <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-[#881337] border border-rose-200 text-[11px] font-bold">
                 {product.categoryName}
               </span>
