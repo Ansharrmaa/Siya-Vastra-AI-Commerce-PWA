@@ -172,7 +172,7 @@ export const HomePage: React.FC = () => {
   const [selectedOccasion, setSelectedOccasion] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [debouncedQuery, setDebouncedQuery] = useState<string>('');
-  const [priceBand, setPriceBand] = useState<'all' | 'under15k' | '15to35k' | 'above35k'>('all');
+  const [priceBand, setPriceBand] = useState<'all' | 'under15k' | '15to35k' | 'above35k' | 'haute55k'>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest'>('default');
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
@@ -209,7 +209,13 @@ export const HomePage: React.FC = () => {
         }
 
         const minPrice =
-          priceBand === '15to35k' ? 15000 : priceBand === 'above35k' ? 35000 : undefined;
+          priceBand === '15to35k'
+            ? 15000
+            : priceBand === 'above35k'
+              ? 35000
+              : priceBand === 'haute55k'
+                ? 55000
+                : undefined;
         const maxPrice =
           priceBand === 'under15k' ? 15000 : priceBand === '15to35k' ? 35000 : undefined;
 
@@ -711,6 +717,7 @@ export const HomePage: React.FC = () => {
                       { id: 'under15k', label: 'Under ₹15,000' },
                       { id: '15to35k', label: '₹15,000 – ₹35,000' },
                       { id: 'above35k', label: 'Luxury ₹35,000+' },
+                      { id: 'haute55k', label: 'Haute Couture ₹55,000+' },
                     ] as const
                   ).map((band) => (
                     <button
@@ -818,6 +825,12 @@ export const HomePage: React.FC = () => {
                               {product.occasion && (
                                 <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100/95 text-amber-900 shadow-xs">
                                   {product.occasion}
+                                </span>
+                              )}
+                              {Number(product.price) >= 50000 && (
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950/90 text-amber-200 border border-amber-400/50 shadow-xs inline-flex items-center gap-0.5">
+                                  <Crown className="w-2.5 h-2.5 text-amber-300" />
+                                  Haute Atelier
                                 </span>
                               )}
                             </div>

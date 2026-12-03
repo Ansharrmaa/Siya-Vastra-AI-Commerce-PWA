@@ -131,7 +131,7 @@ describe('CheckoutPage Component', () => {
     );
 
     expect(await screen.findByText(/royal emerald banarasi katan silk saree/i)).toBeInTheDocument();
-    expect(screen.getByText(/razorpay/i)).toBeInTheDocument();
+    expect(screen.getByText('Razorpay')).toBeInTheDocument();
     const codOption = screen.getByText(/cash on delivery/i);
     expect(codOption).toBeInTheDocument();
 
