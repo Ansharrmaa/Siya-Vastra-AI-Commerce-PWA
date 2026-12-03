@@ -5,7 +5,8 @@ export interface AdminAddProductRequest {
   stock: number;
   categoryId?: number;
   category?: string;
-  imageUrl: string;
+  imageUrl?: string;
+  imageUrls?: string[];
   audience?: string;
   occasion?: string;
 }
@@ -65,4 +66,25 @@ export interface AdminBusinessReportDTO {
   totalItemsSold: number;
   hasSales: boolean;
   categorySales: AdminCategorySaleDTO[];
+}
+
+export interface AdminTimeSeriesBucket {
+  label: string;
+  revenue: number;
+  orderCount: number;
+  itemsSold: number;
+}
+
+export interface AdminTimeSeriesReportDTO {
+  periodType: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL';
+  periodLabel: string;
+  totalRevenue: number;
+  averageOrderValue: number;
+  successOrders: number;
+  failedOrders: number;
+  cancelledOrders: number;
+  pendingOrders: number;
+  totalAttemptedOrders: number;
+  conversionRatePct: number;
+  points: AdminTimeSeriesBucket[];
 }

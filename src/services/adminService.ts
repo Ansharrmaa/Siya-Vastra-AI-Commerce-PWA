@@ -4,6 +4,7 @@ import {
   AdminBusinessReportDTO,
   AdminModifyUserRequest,
   AdminProductDTO,
+  AdminTimeSeriesReportDTO,
   AdminUpdateProductRequest,
   AdminUserDTO,
 } from '@/types/admin';
@@ -103,6 +104,15 @@ export const adminService = {
 
   async getOverallReport(): Promise<AdminBusinessReportDTO> {
     const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>('/admin/reports/overall');
+    return res.data;
+  },
+
+  async getTimeSeriesReport(
+    period: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL' = 'OVERALL'
+  ): Promise<AdminTimeSeriesReportDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminTimeSeriesReportDTO>>(
+      `/admin/reports/timeseries?period=${encodeURIComponent(period)}`
+    );
     return res.data;
   },
 
