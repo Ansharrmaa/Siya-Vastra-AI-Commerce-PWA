@@ -11,6 +11,7 @@ import {
   XCircle,
   Box,
   LifeBuoy,
+  Star,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { paymentService } from '@/services/paymentService';
@@ -290,7 +291,18 @@ export const OrdersPage: React.FC = () => {
                                   <Package className="w-5 h-5 text-rose-300" />
                                 </div>
                               )}
-                              <span className="font-semibold text-slate-900">{item.productName}</span>
+                              <div className="space-y-1">
+                                <span className="font-semibold text-slate-900 block">{item.productName}</span>
+                                {order.status === 'SUCCESS' && (
+                                  <Link
+                                    to={`/products/${item.productId}#patron-reviews`}
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#881337] hover:underline"
+                                  >
+                                    <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
+                                    <span>Rate & Review</span>
+                                  </Link>
+                                )}
+                              </div>
                             </div>
                           </td>
                           <td className="py-4 px-4 text-xs text-slate-500 max-w-xs">

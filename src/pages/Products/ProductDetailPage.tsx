@@ -15,6 +15,7 @@ import {
   ShoppingBag,
   Sparkles,
   Star,
+  Trash2,
   Truck,
   X,
   ZoomIn,
@@ -136,13 +137,16 @@ export const ProductDetailPage: React.FC = () => {
   const [includeTailoring, setIncludeTailoring] = useState<boolean>(false);
   const [customizationNote, setCustomizationNote] = useState<string>('');
 
-  // Review submission state
+  // Review submission & filter state
   const [reviewRating, setReviewRating] = useState<number>(5);
   const [reviewTitle, setReviewTitle] = useState<string>('');
   const [reviewComment, setReviewComment] = useState<string>('');
   const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+  const [deletingReviewId, setDeletingReviewId] = useState<number | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
+  const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [verifiedOnlyFilter, setVerifiedOnlyFilter] = useState<boolean>(false);
 
   useEffect(() => {
     const productId = Number(id);
@@ -170,7 +174,14 @@ export const ProductDetailPage: React.FC = () => {
         if (!mounted) return;
         setProduct(prod);
         recordRecentlyViewed(prod);
-        if (revSummary) setReviewsSummary(revSummary);
+        if (revSummary) {
+          setReviewsSummary(revSummary);
+          if (revSummary.currentUserReview) {
+            setReviewRating(revSummary.currentUserReview.rating);
+            setReviewTitle(revSummary.currentUserReview.title || '');
+            setReviewComment(revSummary.currentUserReview.comment || '');
+          }
+        }
         try {
           const allInCat = await productService.getProducts({ categoryId: prod.categoryId });
           if (mounted) {
@@ -254,14 +265,38 @@ export const ProductDetailPage: React.FC = () => {
         comment: reviewComment.trim(),
       });
       setReviewsSummary(updated);
-      setReviewTitle('');
-      setReviewComment('');
-      setReviewSuccess('Thank you! Your review has been published.');
+      setReviewSuccess(
+        reviewsSummary?.currentUserReview
+          ? 'Your review has been updated cleanly.'
+          : 'Thank you! Your review has been published.'
+      );
     } catch (err: unknown) {
       const apiErr = err as { message?: string };
       setReviewError(apiErr.message || 'Could not submit review.');
     } finally {
       setSubmittingReview(false);
+    }
+  };
+
+  const handleDeleteReview = async (reviewId: number) => {
+    if (!product) return;
+    setDeletingReviewId(reviewId);
+    setReviewError(null);
+    setReviewSuccess(null);
+    try {
+      const updated = await productService.deleteProductReview(product.id, reviewId);
+      setReviewsSummary(updated);
+      if (!updated.currentUserReview) {
+        setReviewRating(5);
+        setReviewTitle('');
+        setReviewComment('');
+      }
+      setReviewSuccess('Review removed.');
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string };
+      setReviewError(apiErr.message || 'Could not remove review.');
+    } finally {
+      setDeletingReviewId(null);
     }
   };
 
@@ -721,9 +756,59 @@ export const ProductDetailPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* 5-to-1 Star Distribution Histogram */}
+                {reviewsSummary && reviewsSummary.reviewCount > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-rose-100/80">
+                    {[5, 4, 3, 2, 1].map((star) => {
+                      const count =
+                        reviewsSummary.ratingBreakdown?.[star] ??
+                        reviewsSummary.reviews.filter((r) => r.rating === star).length;
+                      const pct =
+                        reviewsSummary.reviewCount > 0
+                          ? Math.round((count / reviewsSummary.reviewCount) * 100)
+                          : 0;
+                      const isActive = starFilter === star;
+                      return (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setStarFilter((prev) => (prev === star ? null : star))}
+                          aria-label={`Filter ${star} star reviews (${count})`}
+                          className={`w-full flex items-center gap-2.5 text-xs py-1 px-2 rounded-xl transition-colors cursor-pointer ${
+                            isActive ? 'bg-rose-50 ring-1 ring-[#881337]/30' : 'hover:bg-rose-50/50'
+                          }`}
+                        >
+                          <span className="w-8 font-bold text-slate-700 flex items-center gap-0.5">
+                            {star}
+                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          </span>
+                          <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-[#881337] rounded-full transition-all duration-300"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="w-8 text-right text-[11px] font-semibold text-slate-500">
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <form onSubmit={handleReviewSubmit} className="space-y-3 pt-3 border-t border-rose-100">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">Your Rating</span>
+                    <div>
+                      <span className="text-xs font-bold text-slate-700 block">
+                        {reviewsSummary?.currentUserReview ? 'Update Your Rating' : 'Your Rating'}
+                      </span>
+                      <span className="text-[10px] font-semibold text-amber-700">
+                        {['', 'Needs Attention', 'Fair', 'Good Weave', 'Very Good', 'Exquisite Heirloom'][
+                          reviewRating
+                        ]}
+                      </span>
+                    </div>
                     <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -731,7 +816,7 @@ export const ProductDetailPage: React.FC = () => {
                           type="button"
                           onClick={() => setReviewRating(star)}
                           aria-label={`Rate ${star} stars`}
-                          className="p-0.5 cursor-pointer"
+                          className="p-0.5 cursor-pointer transition-transform hover:scale-110"
                         >
                           <Star
                             className={`w-5 h-5 ${
@@ -779,64 +864,162 @@ export const ProductDetailPage: React.FC = () => {
                     className="w-full btn-maroon-solid py-3 rounded-2xl text-xs font-semibold shadow-sm disabled:opacity-50 cursor-pointer"
                   >
                     {submittingReview
-                      ? 'Submitting Review...'
-                      : isAuthenticated
-                      ? 'Publish Review'
-                      : 'Sign In to Review'}
+                      ? 'Saving Review...'
+                      : !isAuthenticated
+                      ? 'Sign In to Review'
+                      : reviewsSummary?.currentUserReview
+                      ? 'Update Review'
+                      : 'Publish Review'}
                   </button>
                 </form>
               </div>
 
               <div className="lg:col-span-7 space-y-4">
-                {!reviewsSummary || reviewsSummary.reviews.length === 0 ? (
-                  <div className="bg-white rounded-3xl border border-rose-100 p-10 text-center space-y-2">
-                    <Star className="w-8 h-8 text-amber-300 mx-auto" />
-                    <h3 className="text-base font-serif font-bold text-slate-900">
-                      Be the first patron to review this creation
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Orders paid cleanly automatically unlock a Verified Buyer badge next to your review.
-                    </p>
+                {reviewsSummary && reviewsSummary.reviews.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-rose-100 px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStarFilter(null);
+                          setVerifiedOnlyFilter(false);
+                        }}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                          starFilter === null && !verifiedOnlyFilter
+                            ? 'bg-[#881337] text-white'
+                            : 'bg-rose-50 text-slate-700 hover:bg-rose-100'
+                        }`}
+                      >
+                        All ({reviewsSummary.reviews.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVerifiedOnlyFilter((v) => !v)}
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          verifiedOnlyFilter
+                            ? 'bg-emerald-700 text-white'
+                            : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Verified Buyers ({reviewsSummary.verifiedCount})</span>
+                      </button>
+                      {starFilter !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setStarFilter(null)}
+                          className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>{starFilter}★ Only</span>
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                ) : (
-                  reviewsSummary.reviews.map((rev) => (
-                    <article
-                      key={rev.id}
-                      className="bg-white rounded-3xl border border-rose-100 p-5 shadow-sm space-y-2"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-900">{rev.authorName}</span>
-                          {rev.verifiedPurchase && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Verified Buyer
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              className={`w-3.5 h-3.5 ${
-                                s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      {rev.title && <h4 className="text-sm font-serif font-bold text-slate-800">{rev.title}</h4>}
-                      <p className="text-xs text-slate-600 leading-relaxed">{rev.comment}</p>
-                      <p className="text-[10px] text-slate-400">
-                        {new Date(rev.createdAt).toLocaleDateString('en-IN', {
-                          year: 'numeric',
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </p>
-                    </article>
-                  ))
                 )}
+
+                {(() => {
+                  const visibleReviews = (reviewsSummary?.reviews || []).filter((rev) => {
+                    if (starFilter !== null && rev.rating !== starFilter) return false;
+                    if (verifiedOnlyFilter && !rev.verifiedPurchase) return false;
+                    return true;
+                  });
+
+                  if (!reviewsSummary || reviewsSummary.reviews.length === 0) {
+                    return (
+                      <div className="bg-white rounded-3xl border border-rose-100 p-10 text-center space-y-2">
+                        <Star className="w-8 h-8 text-amber-300 mx-auto" />
+                        <h3 className="text-base font-serif font-bold text-slate-900">
+                          Be the first patron to review this creation
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Orders paid cleanly automatically unlock a Verified Buyer badge next to your review.
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  if (visibleReviews.length === 0) {
+                    return (
+                      <div className="bg-white rounded-3xl border border-rose-100 p-8 text-center space-y-2">
+                        <p className="text-sm font-semibold text-slate-700">
+                          No reviews match the selected star or verification filter.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStarFilter(null);
+                            setVerifiedOnlyFilter(false);
+                          }}
+                          className="text-xs font-bold text-[#881337] underline cursor-pointer"
+                        >
+                          Show all {reviewsSummary.reviews.length} reviews
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return visibleReviews.map((rev) => {
+                    const initial = (rev.authorName || 'S').trim().charAt(0).toUpperCase();
+                    return (
+                      <article
+                        key={rev.id}
+                        className="bg-white rounded-3xl border border-rose-100 p-5 shadow-sm space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-8 h-8 rounded-full bg-rose-100 text-[#881337] text-xs font-serif font-bold flex items-center justify-center flex-shrink-0">
+                              {initial}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900">{rev.authorName}</span>
+                              {rev.verifiedPurchase && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Verified Buyer
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  className={`w-3.5 h-3.5 ${
+                                    s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            {rev.canDelete && (
+                              <button
+                                type="button"
+                                disabled={deletingReviewId === rev.id}
+                                onClick={() => handleDeleteReview(rev.id)}
+                                aria-label="Delete review"
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-40"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {rev.title && (
+                          <h4 className="text-sm font-serif font-bold text-slate-800">{rev.title}</h4>
+                        )}
+                        <p className="text-xs text-slate-600 leading-relaxed">{rev.comment}</p>
+                        <p className="text-[10px] text-slate-400">
+                          {new Date(rev.createdAt).toLocaleDateString('en-IN', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </p>
+                      </article>
+                    );
+                  });
+                })()}
               </div>
             </section>
 

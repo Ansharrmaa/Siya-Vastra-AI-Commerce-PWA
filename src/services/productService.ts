@@ -20,6 +20,8 @@ export interface ProductDTO {
   imageUrls: string[];
   audience?: AudienceSegment | string;
   occasion?: string | null;
+  averageRating?: number;
+  reviewCount?: number;
 }
 
 export interface ProductQueryParams {
@@ -29,7 +31,7 @@ export interface ProductQueryParams {
   minPrice?: number;
   maxPrice?: number;
   inStockOnly?: boolean;
-  sort?: 'default' | 'price_asc' | 'price_desc' | 'newest';
+  sort?: 'default' | 'price_asc' | 'price_desc' | 'newest' | 'top_rated';
   audience?: 'ALL' | AudienceSegment;
   occasion?: string;
 }
@@ -42,6 +44,7 @@ export interface ProductReviewDTO {
   comment: string;
   verifiedPurchase: boolean;
   createdAt: string;
+  canDelete?: boolean;
 }
 
 export interface ProductReviewsSummaryDTO {
@@ -49,6 +52,8 @@ export interface ProductReviewsSummaryDTO {
   reviewCount: number;
   verifiedCount: number;
   currentUserPurchased: boolean;
+  currentUserReview?: ProductReviewDTO | null;
+  ratingBreakdown?: Record<number, number>;
   reviews: ProductReviewDTO[];
 }
 
@@ -129,6 +134,13 @@ export const productService = {
     const res = await apiClient.post<ApiObjectResponse<ProductReviewsSummaryDTO>>(
       `/api/products/${id}/reviews`,
       payload
+    );
+    return res.data;
+  },
+
+  async deleteProductReview(productId: number, reviewId: number): Promise<ProductReviewsSummaryDTO> {
+    const res = await apiClient.delete<ApiObjectResponse<ProductReviewsSummaryDTO>>(
+      `/api/products/${productId}/reviews/${reviewId}`
     );
     return res.data;
   },

@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Star,
   Truck,
   X,
 } from 'lucide-react';
@@ -169,6 +170,22 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
             >
               {product.name}
             </h2>
+
+            {(product.reviewCount ?? 0) > 0 && (
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[11px] font-bold">
+                  <span>{Number(product.averageRating || 0).toFixed(1)}</span>
+                  <Star className="w-3 h-3 fill-white text-white" />
+                </span>
+                <Link
+                  to={`/products/${product.id}#patron-reviews`}
+                  onClick={onClose}
+                  className="text-xs font-semibold text-[#881337] hover:underline"
+                >
+                  Read {product.reviewCount} Patron {product.reviewCount === 1 ? 'Review' : 'Reviews'}
+                </Link>
+              </div>
+            )}
 
             <div className="flex items-baseline justify-between border-y border-rose-100 py-3">
               <div>

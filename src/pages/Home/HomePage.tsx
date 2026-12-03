@@ -22,6 +22,7 @@ import {
   Bell,
   Eye,
   Crown,
+  Star,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
@@ -162,7 +163,7 @@ export const HomePage: React.FC = () => {
   const [selectedOccasion, setSelectedOccasion] = useState<string>('All');
   const [priceBand, setPriceBand] = useState<'all' | 'under15k' | '15to35k' | 'above35k' | 'haute55k'>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
-  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest'>('default');
+  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest' | 'top_rated'>('default');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
   const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(false);
@@ -794,6 +795,7 @@ export const HomePage: React.FC = () => {
                     {(
                       [
                         { id: 'default', label: 'Featured' },
+                        { id: 'top_rated', label: 'Top Rated' },
                         { id: 'price_asc', label: 'Price -- Low to High' },
                         { id: 'price_desc', label: 'Price -- High to Low' },
                         { id: 'newest', label: 'Newest First' },
@@ -943,9 +945,22 @@ export const HomePage: React.FC = () => {
                         <div className="px-1 space-y-1">
                           <div className="flex items-center justify-between text-[11px] text-slate-500">
                             <span>Stock: {product.stock} units</span>
-                            <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.2 rounded">
-                              Silk Mark
-                            </span>
+                            <div className="flex items-center gap-1.5">
+                              {(product.reviewCount ?? 0) > 0 && (
+                                <Link
+                                  to={`/products/${product.id}#patron-reviews`}
+                                  aria-label={`Rated ${Number(product.averageRating || 0).toFixed(1)} out of 5 across ${product.reviewCount} reviews`}
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold hover:bg-emerald-800 transition-colors"
+                                >
+                                  <span>{Number(product.averageRating || 0).toFixed(1)}</span>
+                                  <Star className="w-2.5 h-2.5 fill-white text-white" />
+                                  <span className="opacity-90 ml-0.5">({product.reviewCount})</span>
+                                </Link>
+                              )}
+                              <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.2 rounded">
+                                Silk Mark
+                              </span>
+                            </div>
                           </div>
 
                           <Link to={`/products/${product.id}`} className="block">
