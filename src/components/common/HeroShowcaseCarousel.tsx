@@ -71,7 +71,7 @@ interface HeroShowcaseCarouselProps {
 }
 
 export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
-  autoAdvanceMs = 4200,
+  autoAdvanceMs = 2800,
   onSelectSlideAction,
 }) => {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -83,7 +83,7 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
       setActiveIdx((prev) => (prev + 1) % HERO_SLIDES.length);
     }, autoAdvanceMs);
     return () => clearInterval(timer);
-  }, [isPaused, autoAdvanceMs]);
+  }, [isPaused, autoAdvanceMs, activeIdx]);
 
   const activeSlide = HERO_SLIDES[activeIdx];
 
@@ -107,8 +107,6 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
     <section
       role="region"
       className="relative rounded-3xl overflow-hidden glass-surface-elevated p-3 shadow-2xl border border-rose-200/50 bg-white/40"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
       aria-roledescription="carousel"
       aria-label="Featured promotions: Deal of the Day, Festival Sale, and New Collection"
     >
@@ -164,13 +162,19 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
         </button>
 
         {/* Bottom Glass Overlay Content Card + Slide Switcher Pills */}
-        <div className="absolute bottom-3.5 left-3.5 right-3.5 z-10 space-y-2.5">
+        <div
+          className="absolute bottom-3.5 left-3.5 right-3.5 z-10 space-y-2.5"
+          aria-label="Showcase slide controls"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+        >
           <div className="p-4 rounded-2xl glass-surface border border-white/50 text-slate-900 space-y-2 bg-white/88 backdrop-blur-md shadow-lg">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[#881337] tracking-wider uppercase text-[10px]">
                 {activeSlide.eyebrow}
               </span>
-              <span className="text-[10px] font-semibold text-slate-500">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-slate-500">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 {activeIdx + 1} / {HERO_SLIDES.length}
               </span>
             </div>
@@ -204,17 +208,32 @@ export const HeroShowcaseCarousel: React.FC<HeroShowcaseCarouselProps> = ({
                   onClick={() => setActiveIdx(idx)}
                   aria-label={`Show ${slide.badge} slide`}
                   aria-pressed={active}
-                  className={`flex-1 py-1 px-2 rounded-full text-[10px] font-bold transition-all cursor-pointer truncate ${
+                  className={`relative overflow-hidden flex-1 py-1.5 px-2 rounded-full text-[10px] font-bold transition-all cursor-pointer truncate ${
                     active
                       ? 'bg-white text-[#881337] shadow-sm'
-                      : 'text-white/80 hover:text-white'
+                      : 'text-white/85 hover:text-white'
                   }`}
                 >
-                  {slide.badge}
+                  <span className="relative z-10">{slide.badge}</span>
+                  {active && !isPaused && (
+                    <span
+                      key={`progress-${activeIdx}`}
+                      style={{
+                        animation: `heroSlideProgress ${autoAdvanceMs}ms linear forwards`,
+                      }}
+                      className="absolute bottom-0 left-0 h-[2px] bg-[#881337]/70 rounded-full"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
+          <style>{`
+            @keyframes heroSlideProgress {
+              from { width: 0%; }
+              to { width: 100%; }
+            }
+          `}</style>
         </div>
       </div>
     </section>

@@ -11,46 +11,44 @@ describe('HeroShowcaseCarousel Auto-Slideshow', () => {
     vi.useRealTimers();
   });
 
-  it('automatically cycles through Deal of the Day, Festival Sale, and New Collection', () => {
+  it('automatically switches slides right on mount across Deal of the Day, Festival Sale, and New Collection', () => {
     const onAction = vi.fn();
-    render(<HeroShowcaseCarousel autoAdvanceMs={3000} onSelectSlideAction={onAction} />);
+    render(<HeroShowcaseCarousel onSelectSlideAction={onAction} />);
 
     expect(screen.getByText('Royal Emerald Banarasi Katan Silk')).toBeInTheDocument();
     expect(screen.getByText('Code: SILK10 · Extra 10% Off')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(2800);
     });
     expect(screen.getByText('Handwoven Silk Drapes, Bundis & Kani Shawls')).toBeInTheDocument();
     expect(screen.getByText('Up to 15% Off · Code FESTIVE15')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(2800);
     });
     expect(screen.getByText('Zardozi Sherwanis & Rosewood Bridal Silks')).toBeInTheDocument();
     expect(screen.getByText('2026 Men & Women Drop')).toBeInTheDocument();
 
     act(() => {
-      vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(2800);
     });
     expect(screen.getByText('Royal Emerald Banarasi Katan Silk')).toBeInTheDocument();
   });
 
-  it('pauses on hover and triggers slide action when CTA or indicator pills are clicked', () => {
+  it('pauses when interacting with slide controls and triggers CTA actions', () => {
     const onAction = vi.fn();
     render(<HeroShowcaseCarousel autoAdvanceMs={2000} onSelectSlideAction={onAction} />);
 
-    const carousel = screen.getByRole('region', {
-      name: /Featured promotions: Deal of the Day/i,
-    });
-    fireEvent.mouseEnter(carousel);
+    const controls = screen.getByLabelText('Showcase slide controls');
+    fireEvent.mouseEnter(controls);
     act(() => {
       vi.advanceTimersByTime(4500);
     });
-    // Still on Slide 1 while hovered
+    // Still on Slide 1 while interacting with CTA controls
     expect(screen.getByText('Royal Emerald Banarasi Katan Silk')).toBeInTheDocument();
 
-    fireEvent.mouseLeave(carousel);
+    fireEvent.mouseLeave(controls);
     fireEvent.click(screen.getByRole('button', { name: 'Show Festival Sale slide' }));
     expect(screen.getByText('Handwoven Silk Drapes, Bundis & Kani Shawls')).toBeInTheDocument();
 
