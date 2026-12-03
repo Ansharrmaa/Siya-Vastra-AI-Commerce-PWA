@@ -77,4 +77,27 @@ describe('ApiClient', () => {
       expect(error.message).toContain('Unable to connect to the server');
     }
   });
+
+  it('attaches Bearer Authorization header when session accessToken is set and clears on 401', async () => {
+    apiClient.setAuthToken('jwt-cross-origin-123');
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ username: 'patron' }),
+    });
+    global.fetch = fetchMock;
+
+    await apiClient.get('/api/users/me');
+    expect(fetchMock.mock.calls[0][1].headers['Authorization']).toBe('Bearer jwt-cross-origin-123');
+
+    global.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      json: () => Promise.resolve({ message: 'Expired' }),
+    });
+
+    await expect(apiClient.get('/api/users/me')).rejects.toMatchObject({ status: 401 });
+    expect(apiClient.getAuthToken()).toBeNull();
+  });
 });

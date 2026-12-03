@@ -1,12 +1,49 @@
 import { ApiError, CsrfResponse } from '@/types/auth';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+const BASE_URL = RAW_BASE_URL.trim().replace(/\/+$/, '').replace(/\/api\/v1$/i, '');
+const AUTH_TOKEN_KEY = 'sv_auth_token';
 
 class ApiClient {
   private csrfToken: string | null = null;
   private csrfHeaderName: string = 'X-XSRF-TOKEN';
   private csrfPromise: Promise<string | null> | null = null;
   private csrfChecked: boolean = false;
+
+  public getBaseUrl(): string {
+    return BASE_URL;
+  }
+
+  public setAuthToken(token?: string | null): void {
+    if (typeof window === 'undefined') return;
+    try {
+      if (token && token.trim()) {
+        window.sessionStorage.setItem(AUTH_TOKEN_KEY, token.trim());
+      } else {
+        window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      }
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+
+  public getAuthToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      return window.sessionStorage.getItem(AUTH_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  public clearAuthToken(): void {
+    this.setAuthToken(null);
+  }
+
+  public getAuthHeaders(): Record<string, string> {
+    const token = this.getAuthToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
 
   private getCsrfFromCookie(): string | null {
     if (typeof document === 'undefined') return null;
@@ -74,6 +111,7 @@ class ApiClient {
 
     const headers: Record<string, string> = {
       'Accept': 'application/json',
+      ...this.getAuthHeaders(),
       ...(options.headers as Record<string, string>),
     };
 
@@ -121,6 +159,9 @@ class ApiClient {
     }
 
     if (!response.ok) {
+      if (response.status === 401) {
+        this.clearAuthToken();
+      }
       let errorData: Partial<ApiError> = {};
       try {
         errorData = await response.json();

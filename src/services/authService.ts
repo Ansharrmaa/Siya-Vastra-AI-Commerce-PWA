@@ -23,7 +23,11 @@ export const authService = {
    * User login API: POST /api/auth/login
    */
   async login(data: Pick<LoginRequest, 'username' | 'password'>): Promise<User> {
-    return apiClient.post<User>('/api/auth/login', data);
+    const user = await apiClient.post<User>('/api/auth/login', data);
+    if (user.accessToken) {
+      apiClient.setAuthToken(user.accessToken);
+    }
+    return user;
   },
 
   async getGoogleClientId(): Promise<string> {
@@ -32,7 +36,11 @@ export const authService = {
   },
 
   async googleLogin(credential: string): Promise<User> {
-    return apiClient.post<User>('/api/auth/google', { credential });
+    const user = await apiClient.post<User>('/api/auth/google', { credential });
+    if (user.accessToken) {
+      apiClient.setAuthToken(user.accessToken);
+    }
+    return user;
   },
 
   /**
@@ -46,7 +54,11 @@ export const authService = {
    * Logout API: POST /api/auth/logout
    */
   async logout(): Promise<ApiMessageResponse> {
-    return apiClient.post<ApiMessageResponse>('/api/auth/logout');
+    try {
+      return await apiClient.post<ApiMessageResponse>('/api/auth/logout');
+    } finally {
+      apiClient.clearAuthToken();
+    }
   },
 
   // Legacy endpoints for password recovery

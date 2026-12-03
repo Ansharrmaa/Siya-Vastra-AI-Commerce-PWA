@@ -98,12 +98,13 @@ export const paymentService = {
   },
 
   async downloadInvoicePdf(orderNumber: string): Promise<void> {
-    const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
+    const baseUrl = apiClient.getBaseUrl();
     const resp = await fetch(
       `${baseUrl}/api/orders/${encodeURIComponent(orderNumber)}/invoice`,
       {
         method: 'GET',
         credentials: 'include',
+        headers: apiClient.getAuthHeaders(),
       }
     );
     if (!resp.ok) {

@@ -5,6 +5,7 @@ export interface User {
   email?: string;
   fullName?: string;
   mobileNumber?: string;
+  accessToken?: string;
 }
 
 export interface RegisterRequest {
