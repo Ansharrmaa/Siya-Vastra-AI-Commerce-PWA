@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 interface BrandLogoProps {
   variant?: 'light' | 'dark';
@@ -7,85 +7,28 @@ interface BrandLogoProps {
 }
 
 /**
- * Unified Siya Vastra Haute Couture crest + wordmark emblem.
- * Matches /favicon.svg so the browser tab, navbar, footer, and auth headers share one bespoke identity.
+ * Unified Siya Vastra Haute Couture crest emblem + wordmark lockup.
+ * Matches /favicon.png across the browser tab, navbar, footer, and auth headers.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'light',
   size = 'md',
   showTagline = true,
 }) => {
-  const uid = useId().replace(/:/g, '');
-  const bgId = `sv-bg-${uid}`;
-  const goldId = `sv-gold-${uid}`;
-  const iconDim = size === 'sm' ? 'w-9 h-9' : 'w-11 h-11';
+  const iconDim = size === 'sm' ? 'w-10 h-10 rounded-xl' : 'w-12 h-12 rounded-2xl';
   const titleText = size === 'sm' ? 'text-xl' : 'text-2xl';
   const isDark = variant === 'dark';
 
   return (
     <div className="inline-flex items-center gap-3 group">
       <div
-        className={`${iconDim} flex-shrink-0 transition-transform duration-300 group-hover:scale-105 drop-shadow-sm`}
+        className={`${iconDim} flex-shrink-0 overflow-hidden bg-[#4a1220] border border-amber-400/70 shadow-md shadow-rose-950/20 transition-transform duration-300 group-hover:scale-105`}
       >
-        <svg viewBox="0 0 64 64" fill="none" className="w-full h-full" aria-hidden="true">
-          <defs>
-            <linearGradient id={bgId} x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#be123c" />
-              <stop offset="50%" stopColor="#881337" />
-              <stop offset="100%" stopColor="#4c0519" />
-            </linearGradient>
-            <linearGradient id={goldId} x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#fef08a" />
-              <stop offset="45%" stopColor="#f59e0b" />
-              <stop offset="100%" stopColor="#d97706" />
-            </linearGradient>
-          </defs>
-
-          <rect
-            x="2"
-            y="2"
-            width="60"
-            height="60"
-            rx="16"
-            fill={`url(#${bgId})`}
-            stroke={`url(#${goldId})`}
-            strokeWidth="2.5"
-          />
-          <rect
-            x="6.5"
-            y="6.5"
-            width="51"
-            height="51"
-            rx="12"
-            stroke={`url(#${goldId})`}
-            strokeOpacity="0.45"
-            strokeWidth="1"
-          />
-          <path d="M32 10.5L35 14.5L32 17L29 14.5L32 10.5Z" fill={`url(#${goldId})`} />
-          <circle cx="24.5" cy="14" r="1.2" fill="#fde68a" fillOpacity="0.85" />
-          <circle cx="39.5" cy="14" r="1.2" fill="#fde68a" fillOpacity="0.85" />
-          <path
-            d="M21 49.5H43"
-            stroke={`url(#${goldId})`}
-            strokeWidth="1.3"
-            strokeLinecap="round"
-            strokeOpacity="0.7"
-          />
-          <circle cx="32" cy="49.5" r="1.8" fill={`url(#${goldId})`} />
-          <text
-            x="32"
-            y="41.5"
-            textAnchor="middle"
-            fill={`url(#${goldId})`}
-            fontFamily="Georgia, 'Times New Roman', serif"
-            fontWeight="700"
-            fontStyle="italic"
-            fontSize="25"
-            letterSpacing="-1"
-          >
-            SV
-          </text>
-        </svg>
+        <img
+          src="/images/brand/siya-vastra-crest.png"
+          alt="Siya Vastra royal crest monogram"
+          className="w-full h-full object-cover"
+        />
       </div>
 
       <div>

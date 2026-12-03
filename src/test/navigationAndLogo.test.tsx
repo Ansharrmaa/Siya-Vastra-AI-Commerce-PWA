@@ -9,21 +9,20 @@ describe('BrandLogo & ScrollToTop Navigation', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders custom SV luxury monogram crest with unique gradient IDs in light and dark variants', () => {
-    const { container } = render(
+  it('renders custom royal Siya Vastra crest image emblem in light and dark variants', () => {
+    render(
       <>
         <BrandLogo variant="light" />
         <BrandLogo variant="dark" />
       </>
     );
 
-    expect(screen.getAllByText('SV')).toHaveLength(2);
+    const emblems = screen.getAllByAltText('Siya Vastra royal crest monogram');
+    expect(emblems).toHaveLength(2);
+    for (const img of emblems) {
+      expect(img.getAttribute('src')).toBe('/images/brand/siya-vastra-crest.png');
+    }
     expect(screen.getAllByText(/Haute Couture & Heritage/i)).toHaveLength(2);
-
-    const gradientIds = Array.from(container.querySelectorAll('linearGradient')).map((el) =>
-      el.getAttribute('id')
-    );
-    expect(new Set(gradientIds).size).toBe(gradientIds.length);
   });
 
   it('scrolls window back to top when navigating from home catalog to a product page', () => {
