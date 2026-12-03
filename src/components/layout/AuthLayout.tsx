@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, ShieldCheck, Truck, Scissors, Star, ArrowLeft } from 'lucide-react';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -24,15 +25,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
       {/* Dedicated Clean Auth Header — NO store navbar */}
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-10 h-10 rounded-2xl bg-[#881337] bg-gradient-to-tr from-rose-950 via-[#881337] to-rose-700 flex items-center justify-center text-white shadow-md shadow-rose-950/25 group-hover:scale-105 transition-transform duration-300">
-            <span className="font-serif font-black text-base italic tracking-tighter text-amber-200">SV</span>
-          </div>
-          <div>
-            <span className="text-xl font-serif font-extrabold tracking-tight text-slate-900 group-hover:text-rose-900 transition-colors">
-              Siya <span className="text-[#881337]">Vastra</span>
-            </span>
-          </div>
+        <Link to="/" className="flex items-center">
+          <BrandLogo variant="light" size="sm" showTagline={false} />
         </Link>
 
         <Link

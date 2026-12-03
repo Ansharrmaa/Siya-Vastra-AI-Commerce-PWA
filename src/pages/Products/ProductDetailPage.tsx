@@ -158,6 +158,9 @@ export const ProductDetailPage: React.FC = () => {
     }
 
     let mounted = true;
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
     setLoading(true);
     setError(null);
     setSelectedImageIdx(0);
@@ -196,7 +199,13 @@ export const ProductDetailPage: React.FC = () => {
         if (mounted) setError(err.message || 'Creation not found.');
       })
       .finally(() => {
-        if (mounted) setLoading(false);
+        if (!mounted) return;
+        setLoading(false);
+        if (window.location.hash === '#patron-reviews') {
+          window.setTimeout(() => {
+            document.getElementById('patron-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        }
       });
 
     return () => {

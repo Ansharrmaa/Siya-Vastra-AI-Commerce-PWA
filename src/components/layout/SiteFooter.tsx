@@ -15,6 +15,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 export interface FooterCollectionTarget {
   label: string;
@@ -92,20 +93,8 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onSelectCollection }) =>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* Brand Identity & Boutique Locations */}
         <div className="lg:col-span-5 space-y-5">
-          <Link to="/" className="inline-flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#6d0f2b] via-[#881337] to-[#be123c] border border-amber-400/40 flex items-center justify-center shadow-lg">
-              <span className="text-amber-300 font-serif font-extrabold text-sm tracking-tighter">
-                SV
-              </span>
-            </div>
-            <div>
-              <span className="text-2xl font-serif font-bold tracking-tight text-white block leading-none">
-                Siya <span className="text-rose-400">Vastra</span>
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-300/80">
-                Haute Couture &amp; Heritage
-              </span>
-            </div>
+          <Link to="/" className="inline-flex items-center">
+            <BrandLogo variant="dark" />
           </Link>
 
           <p className="text-xs text-stone-400 leading-relaxed max-w-md">

@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { BrandLogo } from '@/components/common/BrandLogo';
 
 interface AppHeaderProps {
   cartCount?: number;
@@ -116,20 +117,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
     <header className="sticky top-0 z-40 glass-surface border-b border-rose-900/10 backdrop-blur-md bg-white/85">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand Logo — Navigates to /customerhome */}
-        <Link to="/customerhome" className="flex items-center gap-3 group flex-shrink-0">
-          <div className="w-11 h-11 rounded-2xl bg-[#881337] bg-gradient-to-tr from-rose-950 via-[#881337] to-rose-800 flex items-center justify-center text-white shadow-md shadow-rose-950/25 group-hover:scale-105 transition-transform duration-300">
-            <span className="font-serif font-black text-xl italic tracking-tighter text-amber-200">
-              SV
-            </span>
-          </div>
-          <div>
-            <span className="text-2xl font-serif font-extrabold tracking-tight text-slate-900 group-hover:text-rose-900 transition-colors">
-              Siya <span className="text-[#881337]">Vastra</span>
-            </span>
-            <span className="block text-[10px] tracking-widest uppercase font-semibold text-rose-950/70 -mt-0.5">
-              Haute Couture & Heritage
-            </span>
-          </div>
+        <Link to="/customerhome" className="flex items-center flex-shrink-0">
+          <BrandLogo variant="light" />
         </Link>
 
         {/* Centered Search Bar in Navbar Only */}

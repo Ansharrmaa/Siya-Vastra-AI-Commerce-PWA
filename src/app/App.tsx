@@ -5,10 +5,12 @@ import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { AppRoutes } from '@/routes/AppRoutes';
 import { MiniBagDrawer } from '@/components/common/MiniBagDrawer';
+import { ScrollToTop } from '@/components/common/ScrollToTop';
 
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <CartProvider>
           <WishlistProvider>
