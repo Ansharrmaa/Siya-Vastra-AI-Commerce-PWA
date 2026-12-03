@@ -158,13 +158,29 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const debouncedQuery = (searchParams.get('q') || '').trim();
+  const urlAudienceParam = (searchParams.get('audience') || '').toUpperCase();
+  const urlOccasionParam = searchParams.get('occasion') || '';
+  const urlSortParam = searchParams.get('sort') || '';
+  const urlMaxPriceParam = searchParams.get('maxPrice') || '';
+
   const [categories, setCategories] = useState<CategoryDTO[]>(FALLBACK_CATEGORIES);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-  const [selectedAudience, setSelectedAudience] = useState<'ALL' | AudienceSegment>('ALL');
-  const [selectedOccasion, setSelectedOccasion] = useState<string>('All');
+  const [selectedAudience, setSelectedAudience] = useState<'ALL' | AudienceSegment>(() =>
+    urlAudienceParam === 'WOMEN' || urlAudienceParam === 'MEN' || urlAudienceParam === 'UNISEX'
+      ? urlAudienceParam
+      : 'ALL'
+  );
+  const [selectedOccasion, setSelectedOccasion] = useState<string>(() => urlOccasionParam || 'All');
   const [priceBand, setPriceBand] = useState<'all' | 'under15k' | '15to35k' | 'above35k' | 'haute55k'>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
-  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest' | 'top_rated'>('default');
+  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'newest' | 'top_rated'>(() =>
+    urlSortParam === 'price_asc' ||
+    urlSortParam === 'price_desc' ||
+    urlSortParam === 'newest' ||
+    urlSortParam === 'top_rated'
+      ? urlSortParam
+      : 'default'
+  );
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
   const [isLoadingProducts, setIsLoadingProducts] = useState<boolean>(false);
@@ -180,6 +196,28 @@ export const HomePage: React.FC = () => {
 
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+
+  // Sync NavbarSearch quick-jumps & scope selection from URL parameters cleanly
+  useEffect(() => {
+    if (urlAudienceParam === 'WOMEN' || urlAudienceParam === 'MEN' || urlAudienceParam === 'UNISEX') {
+      setSelectedAudience(urlAudienceParam);
+    } else if (searchParams.has('audience')) {
+      setSelectedAudience('ALL');
+    }
+
+    if (urlOccasionParam) {
+      setSelectedOccasion(urlOccasionParam);
+    }
+
+    if (
+      urlSortParam === 'price_asc' ||
+      urlSortParam === 'price_desc' ||
+      urlSortParam === 'newest' ||
+      urlSortParam === 'top_rated'
+    ) {
+      setSortBy(urlSortParam);
+    }
+  }, [urlAudienceParam, urlOccasionParam, urlSortParam, searchParams]);
 
   // Scroll cleanly to catalog when arriving from another page with #product-catalog or ?q=
   useEffect(() => {
@@ -211,8 +249,16 @@ export const HomePage: React.FC = () => {
               : priceBand === 'haute55k'
                 ? 55000
                 : undefined;
+        const parsedUrlMax =
+          urlMaxPriceParam && !Number.isNaN(Number(urlMaxPriceParam))
+            ? Number(urlMaxPriceParam)
+            : undefined;
         const maxPrice =
-          priceBand === 'under15k' ? 15000 : priceBand === '15to35k' ? 35000 : undefined;
+          priceBand === 'under15k'
+            ? 15000
+            : priceBand === '15to35k'
+              ? 35000
+              : parsedUrlMax;
 
         const prods = await productService.getProducts({
           categoryId: selectedCategoryId !== null ? selectedCategoryId : undefined,
@@ -256,6 +302,7 @@ export const HomePage: React.FC = () => {
     selectedOccasion,
     debouncedQuery,
     priceBand,
+    urlMaxPriceParam,
     inStockOnly,
     sortBy,
   ]);
@@ -271,9 +318,19 @@ export const HomePage: React.FC = () => {
     setPriceBand('all');
     setInStockOnly(false);
     setSortBy('default');
-    if (searchParams.get('q')) {
+    if (
+      searchParams.get('q') ||
+      searchParams.get('audience') ||
+      searchParams.get('occasion') ||
+      searchParams.get('sort') ||
+      searchParams.get('maxPrice')
+    ) {
       const next = new URLSearchParams(searchParams);
       next.delete('q');
+      next.delete('audience');
+      next.delete('occasion');
+      next.delete('sort');
+      next.delete('maxPrice');
       setSearchParams(next, { replace: true });
     }
   };
