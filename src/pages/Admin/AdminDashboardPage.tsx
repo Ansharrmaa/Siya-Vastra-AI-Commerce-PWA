@@ -191,6 +191,8 @@ export const AdminDashboardPage: React.FC = () => {
   const [editStock, setEditStock] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editImageUrl, setEditImageUrl] = useState('');
+  const [editAudience, setEditAudience] = useState('WOMEN');
+  const [editOccasion, setEditOccasion] = useState('');
 
   const openEditProductModal = (prod: AdminProductDTO) => {
     setMobileSidebarOpen(false);
@@ -203,6 +205,8 @@ export const AdminDashboardPage: React.FC = () => {
     setEditStock(String(prod.stock));
     setEditCategory(prod.categoryName || '');
     setEditImageUrl(prod.imageUrls?.[0] || '');
+    setEditAudience(prod.audience || 'WOMEN');
+    setEditOccasion(prod.occasion || '');
     setActiveModal('EDIT_PRODUCT');
   };
 
@@ -245,6 +249,8 @@ export const AdminDashboardPage: React.FC = () => {
         stock: Number(editStock),
         category: editCategory,
         imageUrl: editImageUrl,
+        audience: editAudience,
+        occasion: editOccasion,
       });
       const alertNote =
         updated.notifiedSubscribersCount && updated.notifiedSubscribersCount > 0
@@ -2030,6 +2036,35 @@ export const AdminDashboardPage: React.FC = () => {
                 required
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337]"
               />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Audience</label>
+                <select
+                  value={editAudience}
+                  onChange={(e) => setEditAudience(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] bg-white"
+                >
+                  <option value="WOMEN">Women</option>
+                  <option value="MEN">Men</option>
+                  <option value="UNISEX">Unisex</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Occasion Store</label>
+                <select
+                  value={editOccasion}
+                  onChange={(e) => setEditOccasion(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#881337] bg-white"
+                >
+                  <option value="">None / General</option>
+                  <option value="Bridal">Bridal</option>
+                  <option value="Festive & Diwali">Festive & Diwali</option>
+                  <option value="Wedding Guest">Wedding Guest</option>
+                  <option value="Puja & Temple">Puja & Temple</option>
+                </select>
+              </div>
             </div>
 
             <div>

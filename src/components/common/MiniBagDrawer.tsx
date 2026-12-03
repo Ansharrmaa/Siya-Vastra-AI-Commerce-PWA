@@ -138,7 +138,7 @@ export const MiniBagDrawer: React.FC = () => {
         )}
 
         {/* Items List */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4">
           {items.length === 0 ? (
             <div className="py-16 text-center space-y-3">
               <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-100 text-[#881337] flex items-center justify-center mx-auto">
@@ -148,7 +148,7 @@ export const MiniBagDrawer: React.FC = () => {
                 Your couture bag is empty
               </p>
               <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                Tap Add to Cart on any saree to inspect its live total and express shipping status here.
+                Tap Add to Cart on any creation to inspect its live total and express shipping status here.
               </p>
             </div>
           ) : (
@@ -162,7 +162,7 @@ export const MiniBagDrawer: React.FC = () => {
                   <Link
                     to={`/products/${item.productId}`}
                     onClick={closeMiniBag}
-                    className="w-18 h-22 rounded-xl overflow-hidden bg-slate-100 border border-rose-100 flex-shrink-0"
+                    className="w-16 h-20 rounded-xl overflow-hidden bg-slate-100 border border-rose-100 flex-shrink-0"
                   >
                     <img
                       src={item.firstImageUrl || '/images/sarees/banarasi-emerald.jpg'}

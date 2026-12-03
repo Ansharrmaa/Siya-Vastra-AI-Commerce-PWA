@@ -6,6 +6,8 @@ export interface AdminAddProductRequest {
   categoryId?: number;
   category?: string;
   imageUrl: string;
+  audience?: string;
+  occasion?: string;
 }
 
 export interface AdminUpdateProductRequest {
@@ -17,6 +19,8 @@ export interface AdminUpdateProductRequest {
   category?: string;
   imageUrl?: string;
   imageUrls?: string[];
+  audience?: string;
+  occasion?: string;
 }
 
 export interface AdminProductDTO {
@@ -28,6 +32,8 @@ export interface AdminProductDTO {
   categoryName: string;
   categoryId: number;
   imageUrls: string[];
+  audience?: string;
+  occasion?: string;
   notifiedSubscribersCount?: number;
 }
 

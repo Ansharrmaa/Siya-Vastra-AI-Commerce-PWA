@@ -7,6 +7,8 @@ export interface CategoryDTO {
   name: string;
 }
 
+export type AudienceSegment = 'WOMEN' | 'MEN' | 'UNISEX';
+
 export interface ProductDTO {
   id: number;
   name: string;
@@ -16,6 +18,8 @@ export interface ProductDTO {
   categoryName: string;
   categoryId: number;
   imageUrls: string[];
+  audience?: AudienceSegment | string;
+  occasion?: string | null;
 }
 
 export interface ProductQueryParams {
@@ -26,6 +30,8 @@ export interface ProductQueryParams {
   maxPrice?: number;
   inStockOnly?: boolean;
   sort?: 'default' | 'price_asc' | 'price_desc' | 'newest';
+  audience?: 'ALL' | AudienceSegment;
+  occasion?: string;
 }
 
 export interface ProductReviewDTO {
@@ -92,6 +98,8 @@ export const productService = {
       if (params.maxPrice !== undefined) qs.set('maxPrice', String(params.maxPrice));
       if (params.inStockOnly) qs.set('inStockOnly', 'true');
       if (params.sort && params.sort !== 'default') qs.set('sort', params.sort);
+      if (params.audience && params.audience !== 'ALL') qs.set('audience', params.audience);
+      if (params.occasion && params.occasion !== 'All') qs.set('occasion', params.occasion);
     }
 
     const queryString = qs.toString();

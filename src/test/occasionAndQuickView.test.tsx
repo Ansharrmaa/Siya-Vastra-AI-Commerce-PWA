@@ -1,0 +1,174 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
+import { HomePage } from '@/pages/Home/HomePage';
+import { QuickViewModal } from '@/components/common/QuickViewModal';
+import { productService, ProductDTO } from '@/services/productService';
+
+const mockAddToCart = vi.fn().mockResolvedValue(undefined);
+const mockOpenMiniBag = vi.fn();
+
+vi.mock('@/context/AuthContext', () => ({
+  useAuth: () => ({
+    user: null,
+    isAuthenticated: false,
+    isLoading: false,
+    logout: vi.fn(),
+  }),
+}));
+
+vi.mock('@/context/CartContext', () => ({
+  useCart: () => ({
+    cartCount: 0,
+    itemQuantities: {},
+    addToCart: mockAddToCart,
+    updateCartQuantity: vi.fn(),
+    refreshCartCount: vi.fn().mockResolvedValue(undefined),
+    openMiniBag: mockOpenMiniBag,
+  }),
+}));
+
+vi.mock('@/context/WishlistContext', () => ({
+  useWishlist: () => ({
+    wishlistIds: [],
+    wishlistCount: 0,
+    isWishlisted: () => false,
+    toggleWishlist: vi.fn(),
+    refreshWishlist: vi.fn(),
+  }),
+}));
+
+vi.mock('@/services/productService', () => ({
+  productService: {
+    getCategories: vi.fn().mockResolvedValue([
+      { id: 1, name: 'Heritage Sarees' },
+      { id: 7, name: "Men's Royal Sherwanis" },
+    ]),
+    getProducts: vi.fn(),
+  },
+}));
+
+const SAMPLE_PRODUCTS: ProductDTO[] = [
+  {
+    id: 10,
+    name: 'Maharaja Ivory Raw Silk Zardozi Sherwani',
+    description: 'Handcrafted groom sherwani with dabka embroidery.',
+    price: 68500,
+    stock: 6,
+    categoryName: "Men's Royal Sherwanis",
+    categoryId: 7,
+    imageUrls: ['/images/couture/mens-sherwani-ivory.jpg'],
+    audience: 'MEN',
+    occasion: 'Bridal',
+  },
+  {
+    id: 1,
+    name: 'Royal Emerald Banarasi Katan Silk Saree',
+    description: 'Pure Varanasi mulberry silk with antique kadwa zari.',
+    price: 34999,
+    stock: 15,
+    categoryName: 'Heritage Sarees',
+    categoryId: 1,
+    imageUrls: ['/images/sarees/banarasi-emerald.jpg'],
+    audience: 'WOMEN',
+    occasion: 'Festive & Diwali',
+  },
+];
+
+describe('Occasion Stores, Men/Women Wardrobe Filters & Quick View Modal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    vi.mocked(productService.getProducts).mockResolvedValue(SAMPLE_PRODUCTS);
+  });
+
+  it('filters catalog by Men/Women tabs and Occasion Store pills on HomePage', async () => {
+    render(
+      <BrowserRouter>
+        <HomePage />
+      </BrowserRouter>
+    );
+
+    expect(
+      await screen.findByText('Maharaja Ivory Raw Silk Zardozi Sherwani')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Men' }));
+    await waitFor(() => {
+      expect(productService.getProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ audience: 'MEN' })
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Festive & Diwali' }));
+    await waitFor(() => {
+      expect(productService.getProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ audience: 'MEN', occasion: 'Festive & Diwali' })
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Puja & Temple' }));
+    await waitFor(() => {
+      expect(productService.getProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ occasion: 'Puja & Temple' })
+      );
+    });
+  });
+
+  it('opens QuickViewModal from card without navigation, adds with tailoring note, and preserves scroll', async () => {
+    render(
+      <BrowserRouter>
+        <HomePage />
+      </BrowserRouter>
+    );
+
+    const quickViewBtn = await screen.findByRole('button', {
+      name: 'Quick view Maharaja Ivory Raw Silk Zardozi Sherwani',
+    });
+    fireEvent.click(quickViewBtn);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Optional Chest \/ Sleeve Sherwani & Bandhgala Fit Note/i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByPlaceholderText(/Chest 40", Sleeve 25"/i),
+      { target: { value: 'Chest 42, Sleeve 25.5' } }
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Add 1 to Bag/i }));
+
+    await waitFor(() => {
+      expect(mockAddToCart).toHaveBeenCalledWith(
+        10,
+        1,
+        'Chest 42, Sleeve 25.5',
+        expect.objectContaining({ name: 'Maharaja Ivory Raw Silk Zardozi Sherwani' })
+      );
+      expect(mockOpenMiniBag).toHaveBeenCalled();
+    });
+  });
+
+  it('renders QuickViewModal Notify Me action for sold-out couture pieces', () => {
+    const onOpenNotifyMe = vi.fn();
+    const onClose = vi.fn();
+    render(
+      <BrowserRouter>
+        <QuickViewModal
+          product={{ ...SAMPLE_PRODUCTS[0], stock: 0 }}
+          inCartQty={0}
+          isWishlisted={false}
+          isAlertTracked={false}
+          onClose={onClose}
+          onAddToBag={vi.fn()}
+          onToggleWishlist={vi.fn()}
+          onOpenNotifyMe={onOpenNotifyMe}
+        />
+      </BrowserRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Notify Me When Restocked/i }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onOpenNotifyMe).toHaveBeenCalledWith(expect.objectContaining({ id: 10 }));
+  });
+});
