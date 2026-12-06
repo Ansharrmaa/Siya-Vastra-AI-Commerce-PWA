@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   Lock,
   Mail,
   MapPin,
@@ -257,6 +258,16 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onSelectCollection }) =>
                 className="text-left text-stone-400 hover:text-amber-300 transition-colors cursor-pointer"
               >
                 Privacy &amp; Craft Charter
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event('sv:open-pwa-install'))}
+                className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-semibold transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download App (Android / iOS)</span>
               </button>
             </li>
             <li>

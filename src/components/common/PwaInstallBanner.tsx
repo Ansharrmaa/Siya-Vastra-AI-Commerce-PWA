@@ -47,7 +47,12 @@ export const PwaInstallBanner: React.FC = () => {
       }
     };
 
+    const handleManualOpen = () => {
+      setVisible(true);
+    };
+
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('sv:open-pwa-install', handleManualOpen);
     const timer = eligible
       ? window.setTimeout(() => {
           setVisible(true);
@@ -56,6 +61,7 @@ export const PwaInstallBanner: React.FC = () => {
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('sv:open-pwa-install', handleManualOpen);
       if (timer) window.clearTimeout(timer);
     };
   }, []);
