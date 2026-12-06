@@ -27,6 +27,8 @@ import {
 import { AppHeader } from '@/components/layout/AppHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
+import { RoyalFestiveDealsSection, FestiveFilterAction } from '@/components/home/RoyalFestiveDealsSection';
+import { SideDealsDrawer } from '@/components/common/SideDealsDrawer';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
 import { RecentlyViewedRail } from '@/components/common/RecentlyViewedRail';
@@ -485,8 +487,7 @@ export const HomePage: React.FC = () => {
                 </h1>
 
                 <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl font-light">
-                  Step into the world of <strong>Siya Vastra</strong>. Authentic Banarasi silks,
-                  bespoke bridal lehengas, regal men’s zardozi sherwanis & Jodhpur bandhgalas crafted by India’s finest generational ateliers.
+                  Shop pure silk sarees, bridal lehengas, and men’s wedding sherwanis—handcrafted by Indian artisans with free shipping &amp; easy 7-day returns.
                 </p>
 
                 {/* Call to Actions */}
@@ -547,6 +548,35 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* ================= 2.5 ROYAL FESTIVE DEALS, STORY CIRCLES & TRENDING ================= */}
+        <RoyalFestiveDealsSection
+          products={products}
+          onApplyFilter={(action: FestiveFilterAction) => {
+            const next = new URLSearchParams(searchParams);
+            setSelectedCategoryId(null);
+            if (action.audience) setSelectedAudience(action.audience);
+            if (action.occasion) setSelectedOccasion(action.occasion);
+            if (action.priceBand) setPriceBand(action.priceBand);
+            if (action.sort) setSortBy(action.sort);
+            if (action.query) {
+              next.set('q', action.query);
+            } else {
+              next.delete('q');
+            }
+            setSearchParams(next, { replace: true });
+            document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
+        <SideDealsDrawer
+          onShopOffers={() => {
+            setSelectedCategoryId(null);
+            setSelectedAudience('ALL');
+            setSelectedOccasion('Festive & Diwali');
+            document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
 
         {/* ================= 3. PRODUCT LIST SECTION ================= */}
         <section id="product-catalog" className="py-16 px-4 sm:px-6 lg:px-8">
