@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
+    "@svg-maps/india": "^2.0.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",

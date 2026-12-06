@@ -6,7 +6,7 @@
 [![Backend API](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render)](https://siya-vastra-backend.onrender.com)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Vitest-69%20Passing%20(26%20Files)-success?style=flat-square)](#verification--testing)
+[![Tests](https://img.shields.io/badge/Vitest-70%20Passing%20(26%20Files)-success?style=flat-square)](#verification--testing)
 
 ---
 
@@ -52,4 +52,4 @@ npx vitest run --fileParallelism=false
 ```
 
 - **Production Build:** `tsc && vite build` passed cleanly.
-- **Vitest Suite:** **26 test files passed (26), 69 tests passed (69)** covering Customer flows, Weaves of India Heritage Atlas, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, PWA Install Prompt, Time-of-Day Login Greeting, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.
+- **Vitest Suite:** **26 test files passed (26), 70 tests passed (70)** covering Customer flows, Weaves of India Heritage Atlas, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, PWA Install Prompt, Time-of-Day Login Greeting, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.

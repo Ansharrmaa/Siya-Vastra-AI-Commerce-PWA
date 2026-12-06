@@ -1,16 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { StateHeritageStrip } from '@/components/home/StateHeritageStrip';
 import { HeritageAtlasPage } from '@/pages/Heritage/HeritageAtlasPage';
-
-const mockGetProducts = vi.fn();
-
-vi.mock('@/services/productService', () => ({
-  productService: {
-    getProducts: (...args: unknown[]) => mockGetProducts(...args),
-  },
-}));
+import { INDIAN_STATE_COUTURE } from '@/data/indianStateCouture';
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
@@ -40,35 +33,18 @@ describe('Weaves of India — Heritage Atlas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.scrollTo = vi.fn();
-    mockGetProducts.mockResolvedValue([
-      {
-        id: 5,
-        name: 'Royal Emerald Banarasi Katan Silk Saree',
-        description: 'Pure mulberry Katan silk handwoven in Varanasi.',
-        price: 34999,
-        stock: 15,
-        categoryName: 'Heritage Sarees',
-        categoryId: 1,
-        imageUrls: ['/images/sarees/banarasi-emerald.jpg'],
-        averageRating: 4.9,
-        reviewCount: 12,
-      },
-      {
-        id: 8,
-        name: 'Assamese Muga Golden Tissue Heritage Saree',
-        description: 'GI-tagged Assamese Muga gold silk.',
-        price: 36499,
-        stock: 14,
-        categoryName: 'Heritage Sarees',
-        categoryId: 1,
-        imageUrls: ['/images/sarees/muga-gold.jpg'],
-        averageRating: 4.8,
-        reviewCount: 7,
-      },
-    ]);
   });
 
-  it('filters homepage StateHeritageStrip by region and links to /heritage', () => {
+  it('guarantees at least 5 Women and 5 Men researched garments for every state', () => {
+    expect(INDIAN_STATE_COUTURE.length).toBe(18);
+    for (const state of INDIAN_STATE_COUTURE) {
+      expect(state.womensWardrobe.length).toBeGreaterThanOrEqual(5);
+      expect(state.mensWardrobe.length).toBeGreaterThanOrEqual(5);
+      expect(state.svgId).toBeTruthy();
+    }
+  });
+
+  it('filters homepage StateHeritageStrip by region', () => {
     render(
       <MemoryRouter>
         <StateHeritageStrip />
@@ -83,21 +59,23 @@ describe('Weaves of India — Heritage Atlas', () => {
     expect(screen.queryByText('Rajasthan')).toBeNull();
   });
 
-  it('renders HeritageAtlasPage, switches state dossier, and matches live catalog creations', async () => {
+  it('renders state-divided India map, right dossier, and state-specific 5+5 garments below', () => {
     render(
-      <MemoryRouter initialEntries={['/heritage?state=rajasthan']}>
+      <MemoryRouter initialEntries={['/heritage?state=madhya-pradesh']}>
         <HeritageAtlasPage />
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Rajasthan/i, { selector: 'h2' })).toBeTruthy();
-    expect(screen.getByText('Kota Doria (GI)')).toBeTruthy();
+    expect(screen.getByText('Chanderi Fabric (GI)')).toBeTruthy();
+    expect(screen.getByText('Maheshwari Narmada-Wave Reversible Saree')).toBeTruthy();
+    expect(screen.getByText('Gwalior Scindia Royal Silk Bandhgala')).toBeTruthy();
+    expect(screen.queryByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Inspect Assam traditional attire' }));
 
-    await waitFor(() => {
-      expect(screen.getByText('Muga Silk of Assam (GI)')).toBeTruthy();
-      expect(screen.getByText('Assamese Muga Golden Tissue Heritage Saree')).toBeTruthy();
-    });
+    expect(screen.getByText('Muga Silk of Assam (GI)')).toBeTruthy();
+    expect(screen.getByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeTruthy();
+    expect(screen.getByText('Golden Muga Silk Kurta, Suriya & Gamosa')).toBeTruthy();
+    expect(screen.queryByText('Maheshwari Narmada-Wave Reversible Saree')).toBeNull();
   });
 });

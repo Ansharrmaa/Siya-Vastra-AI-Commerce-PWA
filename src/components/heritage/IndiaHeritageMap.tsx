@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import indiaMap from '@svg-maps/india';
 import { MapPin } from 'lucide-react';
 import { IndianStateCouture } from '@/data/indianStateCouture';
 
@@ -8,92 +9,118 @@ interface IndiaHeritageMapProps {
   onSelectState: (stateId: string) => void;
 }
 
+interface SvgLocation {
+  id: string;
+  name: string;
+  path: string;
+}
+
 /**
- * Stylized Quiet-Luxury interactive India Heritage Map with clickable craft-cluster pins.
- * Pairs seamlessly with the keyboard-accessible state list on all screen sizes.
+ * Interactive state-divided India SVG map powered by @svg-maps/india.
+ * Clicking or hovering any heritage state highlights its exact geographic boundary.
  */
 export const IndiaHeritageMap: React.FC<IndiaHeritageMapProps> = ({
   states,
   activeStateId,
   onSelectState,
 }) => {
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
+
   const activeState = states.find((s) => s.id === activeStateId) || states[0];
+  const svgToCoutureMap = new Map<string, IndianStateCouture>();
+  states.forEach((s) => svgToCoutureMap.set(s.svgId, s));
+
+  const locations = (indiaMap as { viewBox: string; locations: SvgLocation[] }).locations || [];
+  const viewBox = (indiaMap as { viewBox: string }).viewBox || '0 0 612 696';
 
   return (
-    <div className="relative rounded-3xl quiet-luxury-sandstone border gold-hairline p-4 overflow-hidden">
-      <div className="flex items-center justify-between gap-2 mb-2">
+    <div className="relative rounded-3xl quiet-luxury-sandstone border gold-hairline p-4 sm:p-5 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#881337]">
           <MapPin className="w-3.5 h-3.5 text-amber-600" />
-          Interactive Craft Map
+          State-Divided Craft Map of India
         </span>
-        {activeState && (
-          <span className="px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm border gold-hairline text-[10px] font-bold text-[#881337]">
-            {activeState.name} · {activeState.giTags.length} GI Craft
-            {activeState.giTags.length === 1 ? '' : 's'}
-          </span>
-        )}
+        <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm border gold-hairline text-[11px] font-bold text-[#881337] shadow-2xs">
+          {hoveredName || `${activeState.name} · ${activeState.giTags.length} GI Craft${activeState.giTags.length === 1 ? '' : 's'}`}
+        </span>
       </div>
 
-      {/* Stylized India Silhouette + Pin Layer */}
-      <div className="relative w-full aspect-[4/4.3] max-w-[340px] mx-auto select-none">
+      {/* Real State-Divided SVG Map */}
+      <div className="relative w-full max-w-[460px] mx-auto select-none">
         <svg
-          viewBox="0 0 100 108"
-          className="w-full h-full drop-shadow-sm"
-          aria-label="Stylized map of India showing traditional weaving clusters"
+          viewBox={viewBox}
+          className="w-full h-auto drop-shadow-sm"
+          role="img"
+          aria-label="Interactive state-divided map of India"
         >
-          {/* Decorative latitude/longitude hairlines */}
-          <line x1="8" y1="35" x2="92" y2="35" stroke="rgba(212,175,55,0.22)" strokeWidth="0.4" strokeDasharray="2 2" />
-          <line x1="8" y1="65" x2="92" y2="65" stroke="rgba(212,175,55,0.22)" strokeWidth="0.4" strokeDasharray="2 2" />
-          <line x1="45" y1="6" x2="45" y2="100" stroke="rgba(212,175,55,0.22)" strokeWidth="0.4" strokeDasharray="2 2" />
+          {locations.map((loc) => {
+            const matchedState = svgToCoutureMap.get(loc.id);
+            const isActive = matchedState?.id === activeStateId;
+            const isInteractive = Boolean(matchedState);
 
-          {/* Clean stylized outline of India */}
-          <path
-            d="M34 6 L43 10 L46 18 L43 24 L53 29 L64 31 L73 30 L82 27 L91 31 L89 39 L84 44 L80 41 L75 43 L68 48 L65 53 L58 58 L51 66 L46 76 L43 87 L39 94 L35 89 L31 76 L27 62 L24 52 L17 51 L14 45 L21 41 L18 35 L25 28 L29 20 L27 12 Z"
-            fill="#fcfaf7"
-            stroke="#c59b27"
-            strokeWidth="0.9"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        {/* Interactive State Pins */}
-        {states.map((state) => {
-          const isActive = state.id === activeStateId;
-          return (
-            <button
-              key={state.id}
-              type="button"
-              onClick={() => onSelectState(state.id)}
-              aria-label={`Inspect ${state.name} traditional attire`}
-              aria-pressed={isActive}
-              style={{
-                left: `${state.mapCoords.x}%`,
-                top: `${state.mapCoords.y}%`,
-              }}
-              className="group absolute -translate-x-1/2 -translate-y-1/2 focus:outline-none cursor-pointer"
-            >
-              {isActive && (
-                <span className="absolute inset-0 -m-1.5 rounded-full bg-[#881337]/30 animate-ping" />
-              )}
-              <span
-                className={`relative flex items-center justify-center rounded-full transition-all shadow-sm ${
+            return (
+              <path
+                key={loc.id}
+                id={`india-state-${loc.id}`}
+                d={loc.path}
+                onClick={() => {
+                  if (matchedState) onSelectState(matchedState.id);
+                }}
+                onMouseEnter={() =>
+                  setHoveredName(
+                    matchedState
+                      ? `${matchedState.name} (${matchedState.cluster})`
+                      : loc.name
+                  )
+                }
+                onMouseLeave={() => setHoveredName(null)}
+                role={isInteractive ? 'button' : undefined}
+                tabIndex={isInteractive ? 0 : undefined}
+                aria-label={
+                  matchedState
+                    ? `Inspect ${matchedState.name} traditional attire`
+                    : loc.name
+                }
+                aria-pressed={isInteractive ? isActive : undefined}
+                onKeyDown={(e) => {
+                  if (matchedState && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onSelectState(matchedState.id);
+                  }
+                }}
+                fill={
                   isActive
-                    ? 'w-4 h-4 bg-[#881337] ring-2 ring-amber-300 scale-110'
-                    : 'w-2.5 h-2.5 bg-amber-600/80 hover:bg-[#881337] hover:scale-125 ring-1 ring-white'
-                }`}
+                    ? '#881337'
+                    : isInteractive
+                    ? '#fcfaf7'
+                    : '#efe4d6'
+                }
+                stroke={isActive ? '#fde68a' : '#b48a28'}
+                strokeWidth={isActive ? 1.8 : 0.75}
+                className={
+                  isInteractive
+                    ? 'cursor-pointer transition-colors duration-200 hover:fill-[#f3d5dc] focus:outline-none focus:fill-[#f3d5dc]'
+                    : 'opacity-70'
+                }
               />
-              <span
-                className={`pointer-events-none absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shadow-md border transition-opacity ${
-                  isActive
-                    ? 'opacity-100 bg-[#881337] text-white border-amber-300/60 z-20'
-                    : 'opacity-0 group-hover:opacity-100 group-focus:opacity-100 bg-white/95 text-slate-900 border-amber-400/40 z-10'
-                }`}
-              >
-                {state.name}
-              </span>
-            </button>
-          );
-        })}
+            );
+          })}
+        </svg>
+      </div>
+
+      {/* Map Legend */}
+      <div className="mt-3 pt-2.5 border-t gold-hairline flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-600">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#881337] border border-amber-300" />
+            <span>Selected State</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#fcfaf7] border border-[#b48a28]" />
+            <span>Heritage Couture Available</span>
+          </span>
+        </div>
+        <span className="font-semibold text-[#881337]">Click any highlighted state</span>
       </div>
     </div>
   );
