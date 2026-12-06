@@ -27,6 +27,7 @@ export interface IndianStateCouture {
   cluster: string;
   tagline: string;
   story: string;
+  isAvailable?: boolean;
   giTags: string[];
   swatches: string[];
   women: StateAttireProfile;
@@ -53,6 +54,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'rj',
     name: 'Rajasthan',
     region: 'West',
+    isAvailable: true,
     cluster: 'Jaipur · Jodhpur · Kota · Barmer',
     tagline: 'Royal Bandhani, Gotapatti, Leheriya & Jodhpuri Bandhgala',
     story:
@@ -181,6 +183,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'up',
     name: 'Uttar Pradesh',
     region: 'North',
+    isAvailable: true,
     cluster: 'Varanasi · Lucknow · Rampur',
     tagline: 'Banarasi Katan Brocade & Nawabi Lucknowi Chikankari',
     story:
@@ -309,6 +312,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'gj',
     name: 'Gujarat',
     region: 'West',
+    isAvailable: true,
     cluster: 'Patan · Bhuj · Jamnagar · Surat',
     tagline: 'Double-Ikat Patan Patola, Panetar & Kutchi Aabhla',
     story:

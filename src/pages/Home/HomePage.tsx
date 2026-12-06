@@ -601,7 +601,7 @@ export const HomePage: React.FC = () => {
         />
 
         {/* ================= 2.85 WEAVES OF INDIA — SHOP BY STATE ================= */}
-        <StateHeritageStrip />
+        <StateHeritageStrip products={products} />
 
         {/* ================= 3. PRODUCT LIST SECTION ================= */}
         <section id="product-catalog" className="quiet-luxury-ivory py-16 px-4 sm:px-6 lg:px-8 border-b gold-hairline">

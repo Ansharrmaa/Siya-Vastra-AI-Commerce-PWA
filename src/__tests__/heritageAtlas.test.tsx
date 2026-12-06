@@ -50,10 +50,23 @@ describe('Weaves of India — Heritage Atlas', () => {
         name: 'Maheshwari Narmada-Wave Reversible Saree',
         description: 'Leher & Fort-Wall Bugdi Zari Border.',
         price: 14500,
-        stock: 16,
+        stock: 0,
         categoryName: 'Heritage Sarees',
         categoryId: 1,
-        imageUrls: ['/images/sarees/kanchipuram-rose.jpg'],
+        imageUrls: [],
+        originState: 'Madhya Pradesh',
+      },
+      {
+        id: 302,
+        name: 'Chanderi Tissue Anarkali Suit with Resham Threadwork',
+        description: 'Elegant Chanderi tissue anarkali.',
+        price: 9499,
+        stock: 25,
+        categoryName: 'Kurta & Sets',
+        categoryId: 3,
+        imageUrls: ['/images/couture/womens-chanderi-tissue-anarkali.jpg'],
+        audience: 'WOMEN',
+        occasion: 'Puja & Temple',
         originState: 'Madhya Pradesh',
       },
     ]);
@@ -65,29 +78,36 @@ describe('Weaves of India — Heritage Atlas', () => {
       const total = state.womensWardrobe.length + state.mensWardrobe.length;
       if (state.id === 'rajasthan' || state.id === 'uttar-pradesh' || state.id === 'gujarat') {
         expect(total).toBe(10);
+        expect(state.isAvailable).toBe(true);
       } else {
         expect(total).toBe(5);
+        expect(state.isAvailable).toBeFalsy();
       }
       expect(state.svgId).toBeTruthy();
     }
   });
 
-  it('filters homepage StateHeritageStrip by region', () => {
+  it('renders sliding images, dynamic cloth name/type bar, and availability pills on StateHeritageStrip', () => {
     render(
       <MemoryRouter>
         <StateHeritageStrip />
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Traditional Couture by')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'South' }));
+    expect(screen.getAllByText('Available Now').length).toBe(3);
+    expect(screen.getAllByText('Not Available Yet').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Rajputi Bridal Gotapatti Poshaak')).toBeTruthy();
+    expect(screen.getByText('Women · Bridal Phere')).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Next Rajasthan outfit' }));
+    expect(screen.getByText('Jaipuri Shikari Bandhani Ghagra Choli')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'South' }));
     expect(screen.getByText('Tamil Nadu')).toBeTruthy();
-    expect(screen.getByText('Kerala')).toBeTruthy();
     expect(screen.queryByText('Rajasthan')).toBeNull();
   });
 
-  it('renders state-divided India map, right dossier, state-specific garments, and live Add to Bag', async () => {
+  it('renders unified flagship DB products by originState and live Add to Bag on HeritageAtlasPage', async () => {
     render(
       <MemoryRouter initialEntries={['/heritage?state=madhya-pradesh']}>
         <HeritageAtlasPage />
@@ -95,26 +115,25 @@ describe('Weaves of India — Heritage Atlas', () => {
     );
 
     expect(screen.getByText('Chanderi Fabric (GI)')).toBeTruthy();
-    expect(screen.getByText('Maheshwari Narmada-Wave Reversible Saree')).toBeTruthy();
-    expect(screen.getByText('Chanderi Ashrafi-Buti Zari Kurta & Churidar')).toBeTruthy();
-    expect(screen.queryByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeNull();
+    expect(screen.getByText('Not Available for Now')).toBeTruthy();
 
     await waitFor(() => {
+      expect(
+        screen.getByText('Chanderi Tissue Anarkali Suit with Resham Threadwork')
+      ).toBeTruthy();
       expect(screen.getByRole('button', { name: /Add to Bag/i })).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Add to Bag/i }));
     await waitFor(() => {
       expect(mockAddToCart).toHaveBeenCalledWith(
-        201,
+        302,
         1,
         undefined,
-        expect.objectContaining({ name: 'Maheshwari Narmada-Wave Reversible Saree' })
+        expect.objectContaining({
+          name: 'Chanderi Tissue Anarkali Suit with Resham Threadwork',
+        })
       );
     });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Inspect Assam traditional attire' }));
-    expect(screen.getByText('Muga Silk of Assam (GI)')).toBeTruthy();
-    expect(screen.getByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeTruthy();
   });
 });

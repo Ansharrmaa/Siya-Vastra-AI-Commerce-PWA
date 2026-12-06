@@ -41,7 +41,10 @@ export const IndiaHeritageMap: React.FC<IndiaHeritageMapProps> = ({
           State-Divided Craft Map of India
         </span>
         <span className="px-3 py-1 rounded-full bg-white/95 backdrop-blur-sm border gold-hairline text-[11px] font-bold text-[#881337] shadow-2xs">
-          {hoveredName || `${activeState.name} · ${activeState.giTags.length} GI Craft${activeState.giTags.length === 1 ? '' : 's'}`}
+          {hoveredName ||
+            `${activeState.name} · ${
+              activeState.isAvailable ? 'Available Now' : 'Not Available Yet'
+            }`}
         </span>
       </div>
 
@@ -69,7 +72,9 @@ export const IndiaHeritageMap: React.FC<IndiaHeritageMapProps> = ({
                 onMouseEnter={() =>
                   setHoveredName(
                     matchedState
-                      ? `${matchedState.name} (${matchedState.cluster})`
+                      ? `${matchedState.name} · ${
+                          matchedState.isAvailable ? 'Available Now' : 'Not Available Yet'
+                        }`
                       : loc.name
                   )
                 }

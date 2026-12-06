@@ -350,6 +350,45 @@ export const HeritageAtlasPage: React.FC = () => {
     );
   }, [activeStateId, filteredStates]);
 
+  const { extraWomenEntries, extraMenEntries } = useMemo(() => {
+    const existingNames = new Set<string>([
+      ...activeState.womensWardrobe.map((w) => w.name.trim().toLowerCase()),
+      ...activeState.mensWardrobe.map((m) => m.name.trim().toLowerCase()),
+    ]);
+    const womenExtra: Array<{ item: StateGarmentItem; live: ProductDTO }> = [];
+    const menExtra: Array<{ item: StateGarmentItem; live: ProductDTO }> = [];
+
+    for (const prod of catalogProducts) {
+      if (
+        !prod.originState ||
+        prod.originState.trim().toLowerCase() !== activeState.name.toLowerCase()
+      ) {
+        continue;
+      }
+      const key = (prod.name || '').trim().toLowerCase();
+      if (!key || existingNames.has(key)) continue;
+      existingNames.add(key);
+
+      const garment: StateGarmentItem = {
+        id: `db-${prod.id}`,
+        name: prod.name,
+        pattern: prod.categoryName || activeState.cluster,
+        fabric: prod.description || 'Handcrafted Heritage Silk',
+        occasion: prod.occasion || 'Festive & Ceremonial',
+        priceInr: Number(prod.price),
+        swatchHex: activeState.swatches[0] || '#881337',
+        imageUrl: prod.imageUrls?.[0],
+      };
+
+      if ((prod.audience || '').toUpperCase() === 'MEN') {
+        menExtra.push({ item: garment, live: prod });
+      } else {
+        womenExtra.push({ item: garment, live: prod });
+      }
+    }
+    return { extraWomenEntries: womenExtra, extraMenEntries: menExtra };
+  }, [activeState, catalogProducts]);
+
   const selectState = (id: string) => {
     setActiveStateId(id);
     setSearchParams({ state: id }, { replace: true });
@@ -463,9 +502,20 @@ export const HeritageAtlasPage: React.FC = () => {
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b gold-hairline">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#881337]">
-                      {activeState.region} India · {activeState.cluster}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#881337]">
+                        {activeState.region} India · {activeState.cluster}
+                      </span>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                          activeState.isAvailable
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-[#f5ede4] text-slate-600 border gold-hairline'
+                        }`}
+                      >
+                        {activeState.isAvailable ? 'Available Now' : 'Not Available for Now'}
+                      </span>
+                    </div>
                     <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900 mt-1">
                       {activeState.name} <em className="italic font-serif text-[#881337]">Couture Dossier</em>
                     </h2>
@@ -592,19 +642,43 @@ export const HeritageAtlasPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b gold-hairline pb-4">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#881337]">
-                  {activeState.name} Exclusive Wardrobe · {activeState.womensWardrobe.length + activeState.mensWardrobe.length} Researched Silhouettes
+                  {activeState.name} Exclusive Wardrobe ·{' '}
+                  {activeState.womensWardrobe.length +
+                    activeState.mensWardrobe.length +
+                    extraWomenEntries.length +
+                    extraMenEntries.length}{' '}
+                  Silhouettes
                 </span>
                 <h3 className="text-2xl font-serif font-bold text-slate-900 mt-1">
                   Traditional Attire of <em className="italic font-serif text-[#881337]">{activeState.name}</em>
                 </h3>
+                {!activeState.isAvailable && (
+                  <p className="text-xs text-slate-600 mt-1">
+                    Full state wardrobe is <strong>not available for now</strong> — curated archive silhouettes below can be tracked via Quick View.
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
                 {(
                   [
-                    { key: 'ALL', label: `All (${activeState.womensWardrobe.length + activeState.mensWardrobe.length})` },
-                    { key: 'WOMEN', label: `Women's (${activeState.womensWardrobe.length})` },
-                    { key: 'MEN', label: `Men's (${activeState.mensWardrobe.length})` },
+                    {
+                      key: 'ALL',
+                      label: `All (${
+                        activeState.womensWardrobe.length +
+                        activeState.mensWardrobe.length +
+                        extraWomenEntries.length +
+                        extraMenEntries.length
+                      })`,
+                    },
+                    {
+                      key: 'WOMEN',
+                      label: `Women's (${activeState.womensWardrobe.length + extraWomenEntries.length})`,
+                    },
+                    {
+                      key: 'MEN',
+                      label: `Men's (${activeState.mensWardrobe.length + extraMenEntries.length})`,
+                    },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -633,7 +707,7 @@ export const HeritageAtlasPage: React.FC = () => {
             {(wardrobeTab === 'ALL' || wardrobeTab === 'WOMEN') && (
               <div className="space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#881337]">
-                  Women&apos;s Traditional Couture ({activeState.womensWardrobe.length})
+                  Women&apos;s Traditional Couture ({activeState.womensWardrobe.length + extraWomenEntries.length})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {activeState.womensWardrobe.map((item) => {
@@ -657,6 +731,24 @@ export const HeritageAtlasPage: React.FC = () => {
                       />
                     );
                   })}
+                  {extraWomenEntries.map(({ item, live }) => (
+                    <GarmentCard
+                      key={item.id}
+                      item={item}
+                      liveProduct={live}
+                      loadingCatalog={loadingCatalog}
+                      genderLabel={live.audience === 'UNISEX' ? 'Women' : 'Women'}
+                      stateName={activeState.name}
+                      isAdmin={isAdmin}
+                      inCartQty={itemQuantities[live.id] || 0}
+                      isAdding={addingId === live.id}
+                      isWishlisted={wishlistIds.includes(live.id)}
+                      onAddToBag={handleAddToBag}
+                      onStepQuantity={handleStepQuantity}
+                      onQuickView={setQuickViewProduct}
+                      onToggleWishlist={toggleWishlist}
+                    />
+                  ))}
                 </div>
               </div>
             )}
@@ -664,7 +756,7 @@ export const HeritageAtlasPage: React.FC = () => {
             {(wardrobeTab === 'ALL' || wardrobeTab === 'MEN') && (
               <div className="space-y-3 pt-2">
                 <h4 className="text-xs font-bold uppercase tracking-[0.2em] text-[#881337]">
-                  Men&apos;s Traditional Couture ({activeState.mensWardrobe.length})
+                  Men&apos;s Traditional Couture ({activeState.mensWardrobe.length + extraMenEntries.length})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {activeState.mensWardrobe.map((item) => {
@@ -688,6 +780,24 @@ export const HeritageAtlasPage: React.FC = () => {
                       />
                     );
                   })}
+                  {extraMenEntries.map(({ item, live }) => (
+                    <GarmentCard
+                      key={item.id}
+                      item={item}
+                      liveProduct={live}
+                      loadingCatalog={loadingCatalog}
+                      genderLabel="Men"
+                      stateName={activeState.name}
+                      isAdmin={isAdmin}
+                      inCartQty={itemQuantities[live.id] || 0}
+                      isAdding={addingId === live.id}
+                      isWishlisted={wishlistIds.includes(live.id)}
+                      onAddToBag={handleAddToBag}
+                      onStepQuantity={handleStepQuantity}
+                      onQuickView={setQuickViewProduct}
+                      onToggleWishlist={toggleWishlist}
+                    />
+                  ))}
                 </div>
               </div>
             )}

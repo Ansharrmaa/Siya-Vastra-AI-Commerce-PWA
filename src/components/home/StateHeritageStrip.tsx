@@ -1,13 +1,229 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Compass, Sparkles } from 'lucide-react';
 import {
   HERITAGE_REGIONS,
   HeritageRegion,
   INDIAN_STATE_COUTURE,
+  IndianStateCouture,
 } from '@/data/indianStateCouture';
+import { ProductDTO } from '@/services/productService';
 
-export const StateHeritageStrip: React.FC = () => {
+interface StateSlide {
+  imageUrl: string;
+  clothName: string;
+  clothType: string;
+}
+
+interface StateHeritageCardProps {
+  state: IndianStateCouture;
+  liveStateProducts: ProductDTO[];
+}
+
+const StateHeritageCard: React.FC<StateHeritageCardProps> = ({
+  state,
+  liveStateProducts,
+}) => {
+  const slides = useMemo<StateSlide[]>(() => {
+    const seenImages = new Set<string>();
+    const list: StateSlide[] = [];
+
+    for (const item of state.womensWardrobe) {
+      if (item.imageUrl && !seenImages.has(item.imageUrl)) {
+        seenImages.add(item.imageUrl);
+        list.push({
+          imageUrl: item.imageUrl,
+          clothName: item.name,
+          clothType: `Women · ${item.occasion}`,
+        });
+      }
+    }
+    for (const item of state.mensWardrobe) {
+      if (item.imageUrl && !seenImages.has(item.imageUrl)) {
+        seenImages.add(item.imageUrl);
+        list.push({
+          imageUrl: item.imageUrl,
+          clothName: item.name,
+          clothType: `Men · ${item.occasion}`,
+        });
+      }
+    }
+    for (const prod of liveStateProducts) {
+      const img = prod.imageUrls?.[0];
+      if (img && !seenImages.has(img)) {
+        seenImages.add(img);
+        const audienceLabel =
+          prod.audience === 'MEN' ? 'Men' : prod.audience === 'UNISEX' ? 'Unisex' : 'Women';
+        list.push({
+          imageUrl: img,
+          clothName: prod.name,
+          clothType: `${audienceLabel} · ${prod.categoryName || 'Heritage Couture'}`,
+        });
+      }
+    }
+    return list;
+  }, [state, liveStateProducts]);
+
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [hovered, setHovered] = useState(false);
+
+  useEffect(() => {
+    setSlideIdx(0);
+  }, [state.id]);
+
+  useEffect(() => {
+    if (slides.length <= 1 || hovered) return;
+    const id = window.setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % slides.length);
+    }, 3500);
+    return () => window.clearInterval(id);
+  }, [slides.length, hovered]);
+
+  const activeSlide = slides.length > 0 ? slides[slideIdx % slides.length] : null;
+  const isAvailable = Boolean(state.isAvailable);
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="group rounded-3xl bg-white border gold-hairline p-3.5 flex flex-col justify-between gap-3 shadow-sm hover:shadow-xl hover:border-amber-500/60 hover:-translate-y-0.5 transition-all duration-300"
+    >
+      <div className="space-y-2.5">
+        {/* Top Row: Region + Availability Badge */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337]/10 text-[#881337]">
+            {state.region} India
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              isAvailable
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-[#f5ede4] text-slate-600 border gold-hairline'
+            }`}
+          >
+            {isAvailable ? 'Available Now' : 'Not Available Yet'}
+          </span>
+        </div>
+
+        {/* Sliding Outfit Image Carousel Inside Each State Card */}
+        <div className="relative aspect-[4/4.3] rounded-2xl overflow-hidden bg-[#f5ede4] border gold-hairline">
+          <Link to={`/heritage?state=${state.id}`} className="block w-full h-full">
+            {activeSlide ? (
+              <img
+                src={activeSlide.imageUrl}
+                alt={`${state.name} — ${activeSlide.clothName}`}
+                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                loading="lazy"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center quiet-luxury-sandstone">
+                <div className="flex items-center gap-1.5 mb-2" aria-hidden="true">
+                  {state.swatches.slice(0, 3).map((hex) => (
+                    <span
+                      key={hex}
+                      className="w-4 h-4 rounded-full border border-white shadow-xs"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#881337]">
+                  {state.cluster}
+                </span>
+                <p className="text-xs font-serif font-semibold text-slate-600 mt-1">
+                  Collection Not Available for Now
+                </p>
+              </div>
+            )}
+          </Link>
+
+          {/* Slider Prev/Next Controls on Hover */}
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
+                }}
+                aria-label={`Previous ${state.name} outfit`}
+                className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm text-[#881337] flex items-center justify-center shadow-sm cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setSlideIdx((prev) => (prev + 1) % slides.length);
+                }}
+                aria-label={`Next ${state.name} outfit`}
+                className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm text-[#881337] flex items-center justify-center shadow-sm cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+
+              {/* Slide Dot Indicators */}
+              <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-1 pointer-events-none">
+                {slides.slice(0, 6).map((s, idx) => (
+                  <span
+                    key={s.imageUrl}
+                    className={`h-1 rounded-full transition-all ${
+                      idx === slideIdx % Math.min(slides.length, 6)
+                        ? 'w-3.5 bg-white shadow-xs'
+                        : 'w-1.5 bg-white/55'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* State Title + Craft Cluster */}
+        <div>
+          <Link to={`/heritage?state=${state.id}`} className="block">
+            <h3 className="font-serif font-bold text-lg text-slate-900 group-hover:text-[#881337] transition-colors">
+              {state.name}
+            </h3>
+          </Link>
+          <p className="text-[11px] font-medium text-amber-800/90 mt-0.5 truncate">
+            {state.cluster}
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom Bar (Screenshot 2): Represents Active Cloth Name & Type + Explore Link */}
+      <Link
+        to={`/heritage?state=${state.id}`}
+        className="pt-2.5 border-t gold-hairline flex items-center justify-between gap-2 text-[11px]"
+      >
+        <div className="min-w-0 flex-1">
+          {activeSlide ? (
+            <>
+              <p className="font-bold text-slate-800 truncate">{activeSlide.clothName}</p>
+              <p className="text-[10px] text-slate-500 truncate">{activeSlide.clothType}</p>
+            </>
+          ) : (
+            <>
+              <p className="font-semibold text-slate-600 truncate">Not Available for Now</p>
+              <p className="text-[10px] text-slate-400 truncate">{state.giTags[0]}</p>
+            </>
+          )}
+        </div>
+        <span className="inline-flex items-center gap-1 font-bold text-[#881337] group-hover:translate-x-0.5 transition-transform shrink-0">
+          <span>Explore</span>
+          <ArrowRight className="w-3 h-3" />
+        </span>
+      </Link>
+    </div>
+  );
+};
+
+interface StateHeritageStripProps {
+  products?: ProductDTO[];
+}
+
+export const StateHeritageStrip: React.FC<StateHeritageStripProps> = ({ products = [] }) => {
   const [selectedRegion, setSelectedRegion] = useState<'All' | HeritageRegion>('All');
 
   const visibleStates = useMemo(() => {
@@ -28,7 +244,7 @@ export const StateHeritageStrip: React.FC = () => {
           <div>
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.25em] text-[#881337]">
               <Compass className="w-3.5 h-3.5 text-amber-600" />
-              Weaves of India · {INDIAN_STATE_COUTURE.length} Heritage States
+              Weaves of India · Live: Rajasthan, Uttar Pradesh &amp; Gujarat
             </span>
             <h2 className="mt-1 text-2xl sm:text-3xl font-serif font-bold text-slate-900">
               Traditional Couture by <em className="italic font-serif text-[#881337]">Indian State</em>
@@ -65,53 +281,18 @@ export const StateHeritageStrip: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {visibleStates.map((state) => (
-            <Link
-              key={state.id}
-              to={`/heritage?state=${state.id}`}
-              className="group rounded-3xl bg-white border gold-hairline p-4 flex flex-col justify-between gap-3 shadow-sm hover:shadow-xl hover:border-amber-500/60 hover:-translate-y-0.5 transition-all duration-300"
-            >
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337]/10 text-[#881337]">
-                    {state.region} India
-                  </span>
-                  <div className="flex items-center gap-1" aria-hidden="true">
-                    {state.swatches.slice(0, 3).map((hex) => (
-                      <span
-                        key={hex}
-                        className="w-2.5 h-2.5 rounded-full border border-black/10"
-                        style={{ backgroundColor: hex }}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="font-serif font-bold text-lg text-slate-900 group-hover:text-[#881337] transition-colors">
-                    {state.name}
-                  </h3>
-                  <p className="text-[11px] font-medium text-amber-800/90 mt-0.5">
-                    {state.cluster}
-                  </p>
-                </div>
-
-                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                  {state.tagline}
-                </p>
-              </div>
-
-              <div className="pt-2.5 border-t gold-hairline flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-slate-500 truncate max-w-[165px]">
-                  {state.giTags[0]}
-                </span>
-                <span className="inline-flex items-center gap-1 font-bold text-[#881337] group-hover:translate-x-0.5 transition-transform shrink-0">
-                  <span>Explore</span>
-                  <ArrowRight className="w-3 h-3" />
-                </span>
-              </div>
-            </Link>
-          ))}
+          {visibleStates.map((state) => {
+            const stateProducts = products.filter(
+              (p) => p.originState && p.originState.toLowerCase() === state.name.toLowerCase()
+            );
+            return (
+              <StateHeritageCard
+                key={state.id}
+                state={state}
+                liveStateProducts={stateProducts}
+              />
+            );
+          })}
         </div>
       </div>
     </section>
