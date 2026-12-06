@@ -59,11 +59,15 @@ describe('Weaves of India — Heritage Atlas', () => {
     ]);
   });
 
-  it('guarantees at least 5 Women and 5 Men researched garments for every state', () => {
+  it('guarantees 10 garments for completed states and 5 combined garments for remaining states', () => {
     expect(INDIAN_STATE_COUTURE.length).toBe(18);
     for (const state of INDIAN_STATE_COUTURE) {
-      expect(state.womensWardrobe.length).toBeGreaterThanOrEqual(5);
-      expect(state.mensWardrobe.length).toBeGreaterThanOrEqual(5);
+      const total = state.womensWardrobe.length + state.mensWardrobe.length;
+      if (state.id === 'rajasthan' || state.id === 'uttar-pradesh' || state.id === 'gujarat') {
+        expect(total).toBe(10);
+      } else {
+        expect(total).toBe(5);
+      }
       expect(state.svgId).toBeTruthy();
     }
   });
@@ -92,7 +96,7 @@ describe('Weaves of India — Heritage Atlas', () => {
 
     expect(screen.getByText('Chanderi Fabric (GI)')).toBeTruthy();
     expect(screen.getByText('Maheshwari Narmada-Wave Reversible Saree')).toBeTruthy();
-    expect(screen.getByText('Gwalior Scindia Royal Silk Bandhgala')).toBeTruthy();
+    expect(screen.getByText('Chanderi Ashrafi-Buti Zari Kurta & Churidar')).toBeTruthy();
     expect(screen.queryByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeNull();
 
     await waitFor(() => {

@@ -592,7 +592,7 @@ export const HeritageAtlasPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b gold-hairline pb-4">
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#881337]">
-                  {activeState.name} Exclusive Wardrobe · 10 Researched Silhouettes
+                  {activeState.name} Exclusive Wardrobe · {activeState.womensWardrobe.length + activeState.mensWardrobe.length} Researched Silhouettes
                 </span>
                 <h3 className="text-2xl font-serif font-bold text-slate-900 mt-1">
                   Traditional Attire of <em className="italic font-serif text-[#881337]">{activeState.name}</em>
