@@ -1,9 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { OccasionBentoLookbook } from '@/components/home/OccasionBentoLookbook';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
 import { AppHeader } from '@/components/layout/AppHeader';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
@@ -81,5 +82,24 @@ describe('Quiet Luxury Couture UI Upgrades', () => {
       1,
       expect.stringContaining('Size: Bespoke')
     );
+  });
+
+  it('renders MobileBottomNav on storefront and hides it on /admin routes', () => {
+    render(
+      <MemoryRouter initialEntries={['/customerhome']}>
+        <MobileBottomNav />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('navigation', { name: /Mobile Bottom Navigation/i })).toBeInTheDocument();
+    expect(screen.getByText('Bag')).toBeInTheDocument();
+    expect(screen.getByText('Wishlist')).toBeInTheDocument();
+
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={['/admin/dashboard']}>
+        <MobileBottomNav />
+      </MemoryRouter>
+    );
+    expect(screen.queryByRole('navigation', { name: /Mobile Bottom Navigation/i })).not.toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import { AppRoutes } from '@/routes/AppRoutes';
 import { MiniBagDrawer } from '@/components/common/MiniBagDrawer';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { ConciergeChatWidget } from '@/components/common/ConciergeChatWidget';
+import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 
 export const App: React.FC = () => {
   return (
@@ -18,6 +19,7 @@ export const App: React.FC = () => {
             <AppRoutes />
             <MiniBagDrawer />
             <ConciergeChatWidget />
+            <MobileBottomNav />
           </WishlistProvider>
         </CartProvider>
       </AuthProvider>

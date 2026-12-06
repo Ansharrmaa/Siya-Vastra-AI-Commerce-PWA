@@ -184,7 +184,7 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({
         type="button"
         onClick={onOpen}
         aria-label="Open Siya Admin AI Analyst"
-        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-[#881337] via-[#9f1239] to-[#6b0f2b] text-white shadow-2xl border border-amber-300/35 hover:brightness-110 transition-all cursor-pointer"
+        className="fixed bottom-5 right-4 sm:right-5 z-50 mb-[env(safe-area-inset-bottom)] inline-flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-[#881337] via-[#9f1239] to-[#6b0f2b] text-white shadow-2xl border border-amber-300/35 hover:brightness-110 transition-all cursor-pointer"
       >
         <span className="w-8 h-8 rounded-full bg-amber-300/20 border border-amber-200/40 flex items-center justify-center text-amber-200">
           <Sparkles className="w-4 h-4" />
@@ -199,7 +199,7 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({
 
   return (
     <div
-      className={`fixed bottom-5 right-5 z-50 flex flex-col rounded-3xl bg-white border border-rose-900/20 shadow-2xl overflow-hidden transition-all duration-200 ${
+      className={`fixed bottom-5 right-4 sm:right-5 z-50 mb-[env(safe-area-inset-bottom)] flex flex-col rounded-3xl bg-white border border-rose-900/20 shadow-2xl overflow-hidden transition-all duration-200 ${
         isMaximized
           ? 'w-[calc(100vw-2rem)] sm:w-[50vw] h-[52vh] min-w-[320px] sm:min-w-[500px] min-h-[460px] max-w-[92vw] max-h-[85vh]'
           : 'w-[calc(100vw-2rem)] sm:w-[410px] h-[540px] max-h-[82vh]'

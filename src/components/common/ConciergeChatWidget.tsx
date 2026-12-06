@@ -200,7 +200,7 @@ export const ConciergeChatWidget: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div className="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-50 flex flex-col items-end gap-3 mb-[env(safe-area-inset-bottom)]">
       {isOpen && (
         <div
           role="dialog"
