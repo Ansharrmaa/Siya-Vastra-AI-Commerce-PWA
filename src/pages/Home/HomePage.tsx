@@ -21,7 +21,6 @@ import {
   X,
   Bell,
   Eye,
-  Crown,
   Star,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -1056,38 +1055,12 @@ export const HomePage: React.FC = () => {
                           </button>
                         </div>
 
-                        {/* Product Title & Info (Minimalist Density) */}
-                        <div className="px-1 space-y-1.5">
-                          <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
+                        {/* Product Title & Info (Minimalist Density: 1 crisp tag + title) */}
+                        <div className="px-1 space-y-2">
+                          <div className="pt-0.5">
+                            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-[#881337]/10 text-[#881337] border border-[#881337]/15">
                               {product.categoryName}
                             </span>
-                            {Number(product.price) >= 50000 && (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950 text-amber-200 border border-amber-400/50 inline-flex items-center gap-0.5">
-                                <Crown className="w-2.5 h-2.5 text-amber-300" />
-                                Haute Atelier
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center justify-between text-[11px] text-slate-500">
-                            <span>Stock: {product.stock} units</span>
-                            <div className="flex items-center gap-1.5">
-                              {(product.reviewCount ?? 0) > 0 && (
-                                <Link
-                                  to={`/products/${product.id}#patron-reviews`}
-                                  aria-label={`Rated ${Number(product.averageRating || 0).toFixed(1)} out of 5 across ${product.reviewCount} reviews`}
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[10px] font-bold hover:bg-emerald-800 transition-colors"
-                                >
-                                  <span>{Number(product.averageRating || 0).toFixed(1)}</span>
-                                  <Star className="w-2.5 h-2.5 fill-white text-white" />
-                                  <span className="opacity-90 ml-0.5">({product.reviewCount})</span>
-                                </Link>
-                              )}
-                              <span className="text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.2 rounded">
-                                Silk Mark
-                              </span>
-                            </div>
                           </div>
 
                           <Link to={`/products/${product.id}`} className="block">
@@ -1095,24 +1068,26 @@ export const HomePage: React.FC = () => {
                               {product.name}
                             </h3>
                           </Link>
-
-                          {product.description && (
-                            <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
-                              {product.description}
-                            </p>
-                          )}
                         </div>
                       </div>
 
-                      {/* Price and Add to Cart */}
-                      <div className="px-1 pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-base font-bold font-serif text-maroon-900">
+                      {/* Clean Price, Rating & Add to Cart Row */}
+                      <div className="px-1 pt-3 mt-3 border-t gold-hairline flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-base font-bold font-serif text-maroon-900">
                             ₹{Number(product.price).toLocaleString('en-IN')}
-                          </div>
-                          <div className="text-[10px] text-slate-400">
-                            All taxes included
-                          </div>
+                          </span>
+                          {(product.reviewCount ?? 0) > 0 && (
+                            <Link
+                              to={`/products/${product.id}#patron-reviews`}
+                              aria-label={`Rated ${Number(product.averageRating || 0).toFixed(1)} out of 5 across ${product.reviewCount} reviews`}
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold hover:bg-emerald-800 transition-colors"
+                            >
+                              <span>{Number(product.averageRating || 0).toFixed(1)}</span>
+                              <Star className="w-2.5 h-2.5 fill-white text-white" />
+                              <span className="opacity-90 ml-0.5">({product.reviewCount})</span>
+                            </Link>
+                          )}
                         </div>
 
                         {isAdmin ? (
