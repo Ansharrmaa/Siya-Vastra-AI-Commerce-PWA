@@ -28,6 +28,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
 import { RoyalFestiveDealsSection, FestiveFilterAction } from '@/components/home/RoyalFestiveDealsSection';
+import { SaleLivePoster } from '@/components/home/SaleLivePoster';
 import { SideDealsDrawer } from '@/components/common/SideDealsDrawer';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
@@ -548,6 +549,16 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         </section>
+
+        {/* ================= 2.25 ROYAL SALE IS LIVE POSTER ================= */}
+        <SaleLivePoster
+          onShopNow={(audience = 'ALL') => {
+            setSelectedCategoryId(null);
+            setSelectedAudience(audience);
+            setSelectedOccasion('All');
+            document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
 
         {/* ================= 2.5 ROYAL FESTIVE DEALS, STORY CIRCLES & TRENDING ================= */}
         <RoyalFestiveDealsSection
