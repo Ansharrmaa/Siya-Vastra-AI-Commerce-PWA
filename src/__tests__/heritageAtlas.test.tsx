@@ -74,13 +74,24 @@ describe('Weaves of India — Heritage Atlas', () => {
 
   it('guarantees 10 garments for completed states and 5 combined garments for remaining states', () => {
     expect(INDIAN_STATE_COUTURE.length).toBe(18);
+    const liveStates = new Set([
+      'rajasthan',
+      'uttar-pradesh',
+      'gujarat',
+      'maharashtra',
+      'tamil-nadu',
+      'telangana',
+    ]);
     for (const state of INDIAN_STATE_COUTURE) {
       const total = state.womensWardrobe.length + state.mensWardrobe.length;
       if (state.id === 'rajasthan' || state.id === 'uttar-pradesh' || state.id === 'gujarat') {
         expect(total).toBe(10);
-        expect(state.isAvailable).toBe(true);
       } else {
         expect(total).toBe(5);
+      }
+      if (liveStates.has(state.id)) {
+        expect(state.isAvailable).toBe(true);
+      } else {
         expect(state.isAvailable).toBeFalsy();
       }
       expect(state.svgId).toBeTruthy();
@@ -94,7 +105,7 @@ describe('Weaves of India — Heritage Atlas', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByText('Available Now').length).toBe(3);
+    expect(screen.getAllByText('Available Now').length).toBe(6);
     expect(screen.getAllByText('Not Available Yet').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Rajputi Bridal Gotapatti Poshaak')).toBeTruthy();
     expect(screen.getByText('Women · Bridal Phere')).toBeTruthy();

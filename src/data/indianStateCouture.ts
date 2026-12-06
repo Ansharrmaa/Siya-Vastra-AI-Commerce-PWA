@@ -440,6 +440,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'mh',
     name: 'Maharashtra',
     region: 'West',
+    isAvailable: true,
     cluster: 'Yeola · Paithan · Solapur · Kolhapur',
     tagline: '9-Yard Nauvari Paithani, Shalu & Puneri Pheta',
     story:
@@ -513,6 +514,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'tn',
     name: 'Tamil Nadu',
     region: 'South',
+    isAvailable: true,
     cluster: 'Kanchipuram · Arni · Madurai · Chettinad',
     tagline: 'Korvai Temple Kanjeevaram, Sungudi & Gold Veshti',
     story:
@@ -732,6 +734,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'tg',
     name: 'Telangana',
     region: 'South',
+    isAvailable: true,
     cluster: 'Pochampally · Gadwal · Narayanpet · Siddipet',
     tagline: 'Pochampally Double-Ikat, Gadwal Kuttu & Nizam Achkan',
     story:

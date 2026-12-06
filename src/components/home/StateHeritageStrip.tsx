@@ -80,61 +80,71 @@ const StateHeritageCard: React.FC<StateHeritageCardProps> = ({
   }, [slides.length, hovered]);
 
   const activeSlide = slides.length > 0 ? slides[slideIdx % slides.length] : null;
-  const isAvailable = Boolean(state.isAvailable);
+  const isAvailable = Boolean(state.isAvailable) || slides.length > 0;
 
   return (
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="group rounded-3xl bg-white border gold-hairline p-3.5 flex flex-col justify-between gap-3 shadow-sm hover:shadow-xl hover:border-amber-500/60 hover:-translate-y-0.5 transition-all duration-300"
+      className="group rounded-2xl bg-gradient-to-b from-white to-[#fdf9f3] border gold-hairline p-2.5 flex flex-col justify-between gap-2 shadow-sm hover:shadow-xl hover:border-amber-500/60 hover:-translate-y-0.5 transition-all duration-300"
     >
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         {/* Top Row: Region + Availability Badge */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337]/10 text-[#881337]">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#881337]/10 text-[#881337]">
             {state.region} India
           </span>
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${
               isAvailable
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-2xs'
                 : 'bg-[#f5ede4] text-slate-600 border gold-hairline'
             }`}
           >
+            {isAvailable && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
             {isAvailable ? 'Available Now' : 'Not Available Yet'}
           </span>
         </div>
 
-        {/* Sliding Outfit Image Carousel Inside Each State Card */}
-        <div className="relative aspect-[4/4.3] rounded-2xl overflow-hidden bg-[#f5ede4] border gold-hairline">
-          <Link to={`/heritage?state=${state.id}`} className="block w-full h-full">
+        {/* Compact Sliding Outfit Image Carousel Inside Each State Card */}
+        <div className="relative h-40 sm:h-44 rounded-xl overflow-hidden bg-[#f5ede4] border gold-hairline">
+          <Link to={`/heritage?state=${state.id}`} className="block w-full h-full relative">
             {activeSlide ? (
-              <img
-                src={activeSlide.imageUrl}
-                alt={`${state.name} — ${activeSlide.clothName}`}
-                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-              />
+              <>
+                <img
+                  src={activeSlide.imageUrl}
+                  alt={`${state.name} — ${activeSlide.clothName}`}
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+              </>
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center quiet-luxury-sandstone">
+              <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center quiet-luxury-sandstone relative">
                 <div className="flex items-center gap-1.5 mb-2" aria-hidden="true">
                   {state.swatches.slice(0, 3).map((hex) => (
                     <span
                       key={hex}
-                      className="w-4 h-4 rounded-full border border-white shadow-xs"
+                      className="w-4 h-4 rounded-full border-2 border-white shadow-xs ring-1 ring-amber-400/40"
                       style={{ backgroundColor: hex }}
                     />
                   ))}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#881337]">
+                <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#881337] line-clamp-2">
                   {state.cluster}
                 </span>
-                <p className="text-xs font-serif font-semibold text-slate-600 mt-1">
+                <p className="text-[11px] font-serif font-semibold text-slate-600 mt-1">
                   Collection Not Available for Now
                 </p>
               </div>
             )}
           </Link>
+
+          {slides.length > 1 && (
+            <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[9px] font-semibold pointer-events-none">
+              {(slideIdx % slides.length) + 1}/{slides.length}
+            </span>
+          )}
 
           {/* Slider Prev/Next Controls on Hover */}
           {slides.length > 1 && (
@@ -182,20 +192,20 @@ const StateHeritageCard: React.FC<StateHeritageCardProps> = ({
         {/* State Title + Craft Cluster */}
         <div>
           <Link to={`/heritage?state=${state.id}`} className="block">
-            <h3 className="font-serif font-bold text-lg text-slate-900 group-hover:text-[#881337] transition-colors">
+            <h3 className="font-serif font-bold text-base text-slate-900 group-hover:text-[#881337] transition-colors leading-snug">
               {state.name}
             </h3>
           </Link>
-          <p className="text-[11px] font-medium text-amber-800/90 mt-0.5 truncate">
+          <p className="text-[10px] font-medium text-amber-800/90 mt-0.5 truncate">
             {state.cluster}
           </p>
         </div>
       </div>
 
-      {/* Bottom Bar (Screenshot 2): Represents Active Cloth Name & Type + Explore Link */}
+      {/* Bottom Bar: Active Cloth Name & Type + Explore Link */}
       <Link
         to={`/heritage?state=${state.id}`}
-        className="pt-2.5 border-t gold-hairline flex items-center justify-between gap-2 text-[11px]"
+        className="pt-2 border-t gold-hairline flex items-center justify-between gap-2 text-[11px]"
       >
         <div className="min-w-0 flex-1">
           {activeSlide ? (
@@ -237,16 +247,16 @@ export const StateHeritageStrip: React.FC<StateHeritageStripProps> = ({ products
   return (
     <section
       aria-label="Heritage of India Shop by State"
-      className="quiet-luxury-ivory border-b gold-hairline py-14 px-4 sm:px-6 lg:px-8"
+      className="quiet-luxury-ivory border-b gold-hairline py-8 px-4 sm:px-6 lg:px-8"
     >
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+      <div className="max-w-7xl mx-auto space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.25em] text-[#881337]">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-[#881337]">
               <Compass className="w-3.5 h-3.5 text-amber-600" />
-              Weaves of India · Live: Rajasthan, Uttar Pradesh &amp; Gujarat
+              Weaves of India · Live Heritage Collections
             </span>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-serif font-bold text-slate-900">
+            <h2 className="mt-0.5 text-xl sm:text-2xl font-serif font-bold text-slate-900">
               Traditional Couture by <em className="italic font-serif text-[#881337]">Indian State</em>
             </h2>
           </div>
