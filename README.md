@@ -1,188 +1,54 @@
-# NovaShop — Registration & Login Service Frontend
+# Siya Vastra — Luxury AI Couture Storefront & Enterprise Admin PWA
 
-A modern, production-oriented authentication web application for an e-commerce platform. Built with **React 18**, **TypeScript**, **Tailwind CSS**, **React Router v6**, **React Hook Form**, and **Zod**. Integrated with a Spring Boot backend via secure **HttpOnly cookie-based session management** and **CSRF token synchronization**.
+> **Production React 18 + TypeScript + Vite PWA** for **Siya Vastra** — featuring a **"Quiet Luxury"** editorial storefront, **Google Sign-In & OTP Auth**, **Razorpay UPI QR/VPA Checkout**, **Ask Siya AI Concierge**, an **Installable Android & iPhone PWA**, and a **Role-Based Enterprise Admin Suite**.
 
----
-
-## Table of Contents
-
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [Architecture & Directory Structure](#architecture--directory-structure)
-- [Prerequisites](#prerequisites)
-- [Local Setup & Development](#local-setup--development)
-- [Environment Configuration](#environment-configuration)
-- [Running Automated Tests](#running-automated-tests)
-- [Production Build](#production-build)
-- [Backend API Integration & Security Architecture](#backend-api-integration--security-architecture)
-- [Pages & Routes](#pages--routes)
+[![Live Storefront](https://img.shields.io/badge/Live%20App-Vercel-black?style=flat-square&logo=vercel)](https://siya-vastra.vercel.app)
+[![Backend API](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render)](https://siya-vastra-backend.onrender.com)
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![Tests](https://img.shields.io/badge/Vitest-65%20Passing%20(24%20Files)-success?style=flat-square)](#verification--testing)
 
 ---
 
-## Features
+## Live Production Links
 
-- **User Registration**: Real-time password requirement checklist, password confirmation validation, email normalization, and backend conflict handling (HTTP 409).
-- **Flexible Login**: Single identifier field accepting either registered email address or 10-digit mobile number, with privacy-conscious "remember identifier" option (never stores password).
-- **Password Recovery**: Secure email OTP workflow (6-digit passcode verification, 60-second resend cooldown timer, single-use reset token stored exclusively in memory).
-- **Password Reset & Change**: Password strength meter, matching confirmation, and automatic session revocation across devices.
-- **Authenticated Dashboard**: Displays verified customer name, email, and mobile number retrieved dynamically from the backend session (`GET /api/v1/auth/me`).
-- **Secure Session Management**: Protected routes, automatic session expiration handling, and clean logout state teardown.
+- **Customer Storefront & PWA:** https://siya-vastra.vercel.app
+- **Admin Console:** https://siya-vastra.vercel.app/admin
+- **Backend API (Render):** https://siya-vastra-backend.onrender.com
+- **Backend Repository:** `Ansharrmaa/REG-LOG-BACKEND-APP` *(recommended rename: `siya-vastra-enterprise-commerce-api`)*
 
 ---
 
-## Technology Stack
+## Storefront & Mobile PWA Features
 
-| Layer | Technology |
-|---|---|
-| Framework | React 18 |
-| Language | TypeScript 5 |
-| Build Tool | Vite 6 |
-| Styling | Tailwind CSS 3 |
-| Routing | React Router 6 |
-| Forms | React Hook Form 7 |
-| Validation | Zod 3 |
-| Icons | Lucide React |
-| Testing | Vitest 2 + React Testing Library + Jest DOM |
+- **"Quiet Luxury" Editorial Design System:** Alternating warm ivory (`#fcfaf7`) & sandstone (`#f5ede4`) sections, 1px antique-gold hairlines, and *Playfair Display* italic typography.
+- **Hover Mega-Menu & Smart Search:** Category mega-menus (*Women's*, *Men's*, *Bridal*) with featured masterpiece previews and debounced keyboard-navigable navbar search (`/` shortcut).
+- **Editorial Bento Lookbook & "Sale Is Live" Poster:** Interactive 4-card *Shop by Occasion* Bento grid (*Bridal Trousseau*, *Groom Baraat*, *Festive Diwali*, *Reception Drapes*) and Royal Festive Deals countdown.
+- **Product Card Hover Magic & Quick View:** Portrait zoom + 2nd-image crossfade on hover, Warm Champagne Shimmer loading skeletons, and `QuickViewModal` with **S / M / L / XL / Bespoke** quick size pills.
+- **Product Detail Experience:** *"Complete the Look"* pairing recommendations, verified buyer reviews, restock alerts, and a **Sticky Mobile Buy Bar**.
+- **Installable Android & iPhone PWA:** Complete `manifest.webmanifest`, service worker (`sw.js`), 192×192 & 512×512 app icons, iOS `apple-mobile-web-app` tags, iPhone safe-area padding, and a thumb-friendly **Mobile Bottom Navigation Bar**.
+- **Ask Siya AI Concierge & Razorpay Checkout:** Floating Gemini-powered shopping assistant and Razorpay checkout supporting scannable UPI QR, UPI ID (VPA), and server-verified promo codes.
 
 ---
 
-## Architecture & Directory Structure
+## Enterprise Admin Suite
 
-```
-src/
-├── app/
-│   └── App.tsx                           # Root application provider wrapper
-├── components/
-│   ├── common/                           # LoadingSpinner, PrimaryButton, FormError, Toast
-│   ├── forms/                            # FormField, TextInput, PasswordInput, PasswordStrengthIndicator
-│   └── layout/                           # AuthLayout, AppHeader, ProtectedRoute
-├── context/
-│   └── AuthContext.tsx                   # Centralized authentication & in-memory recovery state
-├── pages/
-│   ├── Login/LoginPage.tsx               # /login
-│   ├── Register/RegisterPage.tsx         # /register
-│   ├── ForgotPassword/ForgotPasswordPage.tsx # /forgot-password
-│   ├── VerifyOtp/VerifyOtpPage.tsx       # /verify-otp
-│   ├── ResetPassword/ResetPasswordPage.tsx   # /reset-password
-│   ├── Dashboard/DashboardPage.tsx       # /dashboard (Protected)
-│   └── ChangePassword/ChangePasswordPage.tsx # /change-password (Protected)
-├── routes/
-│   └── AppRoutes.tsx                     # Route declarations & navigation guards
-├── schemas/
-│   └── authSchemas.ts                    # Zod validation schemas
-├── services/
-│   ├── apiClient.ts                      # Centralized Fetch API client (credentials + CSRF)
-│   └── authService.ts                    # Authentication endpoints
-├── types/
-│   └── auth.ts                           # TypeScript request/response contracts
-└── test/
-    ├── setup.ts                          # Vitest & Jest DOM setup
-    ├── apiClient.test.ts                 # API client & CSRF tests
-    ├── authSchemas.test.ts               # Form validation unit tests
-    ├── LoginPage.test.tsx                # Login integration tests
-    ├── RegisterPage.test.tsx             # Registration integration tests
-    ├── VerifyOtpPage.test.tsx            # OTP verification integration tests
-    └── ProtectedRoute.test.tsx           # Route protection tests
-```
+- **Siya Admin BI Analyst:** Floating corner AI assistant with clean markdown rendering, collapsible quick-prompt strip, live metric badges, and a **1/4-Page Maximize** toggle (`50vw × 52vh`).
+- **Main Admin & Sub-Admin RBAC:** Permission-filtered navigation tabs, **Create New Admin / Sub-Admin** with 1-click role presets (*Catalog Manager*, *Orders & Logistics*, *Support Agent*, *Marketing & Promos*), granular checkboxes, and **Suspend / Activate** controls.
+- **Dynamic Admin Profile Modal:** Displays **Admin Type (`MAIN ADMIN` / `SUB ADMIN`)**, granted permissions, and inline password management.
+- **Promotions & Coupons Manager:** Create, pause, activate, and delete `PERCENTAGE` / `FLAT` promo codes live.
+- **Bulk Inventory & CSV Import/Export:** Inline bulk stock updates, CSV catalog download, and bulk CSV import.
+- **Orders, AWB Tracking, GST Invoices & Refunds:** Stage fulfillment, courier/AWB dispatch tracking, printable GST tax invoices, and return/refund decisions.
+- **Cohort Analytics & Security Audit Trail:** Active abandoned carts, repeat-buyer rate, customer LTV, and immutable admin audit logs.
 
 ---
 
-## Prerequisites
+## Verification & Testing
 
-- **Node.js**: v18+ (tested on Node v22.19.0)
-- **npm**: v9+ (tested on npm 11.12.0)
-- **Backend Service**: Spring Boot backend running on `http://localhost:8080` (or configured API URL)
-
----
-
-## Local Setup & Development
-
-### 1. Clone the repository
-```bash
-git clone https://github.com/Ansharrmaa/REG-LOG-FRONTEND-APP.git
-cd REG-LOG-FRONTEND-APP
-```
-
-### 2. Install dependencies
-```bash
-npm install
-```
-
-### 3. Configure environment variables
-Create `.env` from `.env.example`:
-```bash
-cp .env.example .env
-```
-Default content:
-```ini
-VITE_API_BASE_URL=http://localhost:8080/api/v1
-```
-
-### 4. Start local development server
-```bash
-npm run dev
-```
-The frontend will start at **`http://localhost:5173`**.
-
----
-
-## Running Automated Tests
-
-Run all unit and component tests with Vitest:
-```bash
-npm test
-```
-To run tests in watch mode:
-```bash
-npm run test:watch
-```
-
----
-
-## Production Build
-
-Typecheck and bundle for production:
-```bash
+```powershell
 npm run build
-```
-The optimized assets are output to `dist/`. Preview the production build locally:
-```bash
-npm run preview
+npx vitest run --fileParallelism=false
 ```
 
----
-
-## Backend API Integration & Security Architecture
-
-1. **HttpOnly Cookie Authentication**:
-   - The backend issues signed JWTs via an `AUTH_TOKEN` HttpOnly cookie.
-   - The browser automatically handles storing and transmitting this cookie via `credentials: "include"`.
-   - JavaScript has zero direct access to the authentication token, mitigating Cross-Site Scripting (XSS) token theft.
-
-2. **CSRF Protection**:
-   - On application mount, `apiClient` queries `GET /api/v1/auth/csrf`.
-   - The CSRF token is kept in memory and passed in the `X-XSRF-TOKEN` header on all mutating requests (`POST`, `PUT`, `DELETE`).
-   - If a 403 CSRF challenge occurs, `apiClient` automatically fetches a fresh token and retries once.
-
-3. **In-Memory Credential Safety**:
-   - Raw passwords, OTP codes, and password-reset tokens are **never** persisted in `localStorage` or `sessionStorage`.
-   - The temporary reset token received from `/auth/verify-reset-otp` is kept strictly in React application memory (`AuthContext`) and cleared immediately upon password reset or page unload.
-
-4. **Zero Account Enumeration**:
-   - `/auth/forgot-password` always renders a generic success message regardless of whether an account exists.
-   - `/auth/login` renders an identical generic error on bad credentials whether the identifier exists or not.
-
----
-
-## Pages & Routes
-
-| Route | Access | Description |
-|---|---|---|
-| `/` | Public | Automatic redirect: if authenticated $\to$ `/dashboard`, else $\to$ `/login` |
-| `/login` | Public Only | Sign in via email or 10-digit mobile number |
-| `/register` | Public Only | Create customer account with real-time password policy validation |
-| `/forgot-password` | Public Only | Request 6-digit recovery OTP |
-| `/verify-otp` | Public Only | Verify 6-digit email OTP (receives single-use reset token) |
-| `/reset-password` | Public Only | Set new password using single-use reset token |
-| `/dashboard` | Protected | Authenticated customer overview with live profile data |
-| `/change-password` | Protected | Change password for authenticated session (revokes active sessions) |
+- **Production Build:** `tsc && vite build` passed cleanly.
+- **Vitest Suite:** **24 test files passed (24), 65 tests passed (65)** covering Customer flows, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.
