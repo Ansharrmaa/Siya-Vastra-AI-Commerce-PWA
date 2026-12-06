@@ -208,7 +208,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Wedding Phere',
         priceInr: 58900,
         swatchHex: '#065F46',
-        imageUrl: '/images/sarees/banarasi-emerald.jpg',
+        imageUrl: '/images/heritage/up-varanasi-katan-saree.jpg',
       },
       {
         id: 'up-w2',
@@ -218,7 +218,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Reception & Sangeet',
         priceInr: 36500,
         swatchHex: '#581C87',
-        imageUrl: '/images/sarees/banarasi-plum-organza.jpg',
+        imageUrl: '/images/heritage/up-banarasi-plum-organza.jpg',
       },
       {
         id: 'up-w3',
@@ -228,7 +228,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Walima & Festive Evening',
         priceInr: 32900,
         swatchHex: '#FAF5EE',
-        imageUrl: '/images/couture/womens-noor-organza-anarkali.jpg',
+        imageUrl: '/images/heritage/up-awadhi-chikankari-anarkali.jpg',
       },
       {
         id: 'up-w4',
@@ -260,7 +260,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Groom Wedding',
         priceInr: 69000,
         swatchHex: '#D4AF37',
-        imageUrl: '/images/couture/mens-kashi-gold-tissue-sherwani.jpg',
+        imageUrl: '/images/heritage/up-kashi-gold-sherwani.jpg',
       },
       {
         id: 'up-m2',
@@ -270,7 +270,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Mehendi & Daytime Puja',
         priceInr: 18900,
         swatchHex: '#FAF5EE',
-        imageUrl: '/images/couture/mens-lucknowi-silver-kurta.jpg',
+        imageUrl: '/images/heritage/up-lucknowi-silver-kurta.jpg',
       },
       {
         id: 'up-m3',
@@ -280,7 +280,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Sangeet Night',
         priceInr: 34500,
         swatchHex: '#065F46',
-        imageUrl: '/images/couture/mens-awadh-emerald-kurta.jpg',
+        imageUrl: '/images/heritage/up-awadhi-emerald-bundi.jpg',
       },
       {
         id: 'up-m4',
@@ -290,7 +290,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Ceremonial Varmala',
         priceInr: 24500,
         swatchHex: '#7F1D1D',
-        imageUrl: '/images/couture/unisex-banarasi-doshaala-veil.jpg',
+        imageUrl: '/images/heritage/up-banarasi-doshaala.jpg',
       },
       {
         id: 'up-m5',
@@ -300,7 +300,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Royal Reception',
         priceInr: 52000,
         swatchHex: '#1E293B',
-        imageUrl: '/images/couture/mens-nawab-safa-bandhgala.jpg',
+        imageUrl: '/images/heritage/up-nawab-tanchoi-achkan.jpg',
       },
     ],
   },
@@ -336,7 +336,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Heirloom',
         priceInr: 89000,
         swatchHex: '#B91C1C',
-        imageUrl: '/images/sarees/patola-ruby.jpg',
+        imageUrl: '/images/heritage/gj-patola-saree.jpg',
       },
       {
         id: 'gj-w2',
