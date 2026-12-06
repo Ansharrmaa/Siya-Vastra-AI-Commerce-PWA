@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { ChatRecommendedProduct, ChatTurn, chatService } from '@/services/chatService';
+import { renderFormattedAiMessage } from '@/components/common/aiMarkdown';
 
 interface UiMessage {
   id: string;
@@ -206,7 +207,7 @@ export const ConciergeChatWidget: React.FC = () => {
           role="dialog"
           aria-label="Siya — Siya Vastra Couture Stylist"
           className={`${
-            isExpanded ? 'w-[94vw] sm:w-[460px] max-h-[84vh]' : 'w-[92vw] sm:w-[400px] max-h-[78vh]'
+            isExpanded ? 'w-[94vw] sm:w-[460px] max-h-[78vh] sm:max-h-[84vh]' : 'w-[92vw] sm:w-[400px] max-h-[72vh] sm:max-h-[78vh]'
           } rounded-3xl bg-white/95 backdrop-blur-xl border border-amber-500/25 shadow-[0_24px_60px_-15px_rgba(80,7,36,0.38)] overflow-hidden flex flex-col transition-all duration-200 animate-in fade-in slide-in-from-bottom-4`}
         >
           {/* Royal Atelier Header */}
@@ -288,7 +289,11 @@ export const ConciergeChatWidget: React.FC = () => {
                         : 'bg-white border border-rose-200/70 text-slate-800 rounded-bl-sm'
                     }`}
                   >
-                    <p className="whitespace-pre-line">{msg.content}</p>
+                    {msg.role === 'assistant' ? (
+                      renderFormattedAiMessage(msg.content)
+                    ) : (
+                      <p className="whitespace-pre-line">{msg.content}</p>
+                    )}
                   </div>
                 </div>
 
