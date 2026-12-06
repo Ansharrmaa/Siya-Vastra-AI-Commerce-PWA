@@ -39,6 +39,7 @@ import { AdminReportsTab, AdminUsersTab } from '@/components/admin/AdminUsersRep
 import { AdminAiAnalystPanel } from '@/components/admin/AdminAiAnalystPanel';
 import { AdminPromotionsTab } from '@/components/admin/AdminPromotionsTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
+import { AdminProfileModal } from '@/components/admin/AdminProfileModal';
 import {
   AdminAuditLogDTO,
   AdminBusinessReportDTO,
@@ -149,6 +150,7 @@ export const AdminDashboardPage: React.FC = () => {
   // Users CRM Lookup / Modify / Create Admin
   const [usersList, setUsersList] = useState<AdminUserDTO[]>([]);
   const [aiAnalystOpen, setAiAnalystOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [coupons, setCoupons] = useState<AdminCouponDTO[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogDTO[]>([]);
   const [auditLogsLoading, setAuditLogsLoading] = useState(false);
@@ -996,17 +998,25 @@ export const AdminDashboardPage: React.FC = () => {
               </span>
             </button>
 
-            <div className="flex items-center gap-2 pl-2 border-l border-rose-900/10">
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              aria-label="Open Admin Profile"
+              className="flex items-center gap-2 pl-2 pr-2 py-1 rounded-xl border-l border-rose-900/10 hover:bg-rose-50/70 transition-colors text-left cursor-pointer"
+            >
               <div className="w-8 h-8 rounded-xl bg-[#881337] text-amber-200 font-serif font-bold text-xs flex items-center justify-center">
-                A
+                {(user?.fullName || user?.username || 'A').charAt(0).toUpperCase()}
               </div>
               <div className="hidden xl:block leading-tight">
-                <p className="text-xs font-bold text-slate-900">Welcome, admin</p>
+                <p className="text-xs font-bold text-slate-900">
+                  {user?.fullName || user?.username || 'Admin'}
+                </p>
                 <p className="text-[10px] text-[#881337] font-semibold uppercase tracking-wider flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" /> {dashStats.status}
+                  <ShieldCheck className="w-3 h-3" />{' '}
+                  {user?.adminTier === 'SUB_ADMIN' ? 'SUB ADMIN' : 'MAIN ADMIN'} · Profile
                 </p>
               </div>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -1958,6 +1968,13 @@ export const AdminDashboardPage: React.FC = () => {
           onClose={() => setAiAnalystOpen(false)}
         />
       )}
+
+      <AdminProfileModal
+        isOpen={profileModalOpen}
+        user={user}
+        systemStatus={dashStats.status}
+        onClose={() => setProfileModalOpen(false)}
+      />
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { AdminAiAnalystPanel } from '@/components/admin/AdminAiAnalystPanel';
 import { AdminUsersTab, AdminReportsTab } from '@/components/admin/AdminUsersReportsTab';
 import { AdminPromotionsTab } from '@/components/admin/AdminPromotionsTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
+import { AdminProfileModal } from '@/components/admin/AdminProfileModal';
 import { adminService } from '@/services/adminService';
 
 vi.mock('@/services/adminService', () => ({
@@ -196,5 +197,30 @@ describe('Admin AI Analyst & Create New Admin UI', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Pause/i }));
     await waitFor(() => expect(onToggleCoupon).toHaveBeenCalledWith(10));
+  });
+
+  it('renders AdminProfileModal with dynamic Main Admin details and permissions', () => {
+    render(
+      <AdminProfileModal
+        isOpen={true}
+        user={{
+          id: 1,
+          username: 'ansh',
+          fullName: 'Ansh Sharma',
+          email: 'Ansh@siyavastra.com',
+          role: 'ADMIN',
+          adminTier: 'MAIN_ADMIN',
+          adminPermissions: ['ALL'],
+        }}
+        systemStatus="System Operational"
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Ansh Sharma')).toBeInTheDocument();
+    expect(screen.getByText('Ansh@siyavastra.com')).toBeInTheDocument();
+    expect(screen.getByText('MAIN ADMIN')).toBeInTheDocument();
+    expect(screen.getByText('Main Admin')).toBeInTheDocument();
+    expect(screen.getByText(/Full Root Access/i)).toBeInTheDocument();
   });
 });
