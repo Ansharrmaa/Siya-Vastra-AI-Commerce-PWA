@@ -11,13 +11,19 @@ vi.mock('@/services/chatService', () => ({
   },
 }));
 
-describe('ConciergeChatWidget AI Assistant', () => {
+describe('ConciergeChatWidget AI Assistant (Siya)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(chatService.getStatus).mockResolvedValue({
+      ready: true,
+      spaceConfigured: false,
+      hfRouterConfigured: true,
+      mode: 'hf-router-rag',
+    });
     vi.mocked(chatService.ask).mockResolvedValue({
       reply: 'Here are curated Banarasi drapes matching your budget.',
-      mode: 'hf-rag-space',
-      sources: ['product-1'],
+      mode: 'hf-router-rag',
+      sources: ['catalog-db'],
       products: [
         {
           id: 1,
@@ -42,16 +48,17 @@ describe('ConciergeChatWidget AI Assistant', () => {
       </MemoryRouter>
     );
 
-    const launcher = screen.getByRole('button', { name: 'Open Siya Vastra AI Concierge' });
+    const launcher = screen.getByRole('button', { name: 'Open Siya AI Stylist' });
     fireEvent.click(launcher);
 
-    expect(await screen.findByText('Atelier AI Concierge')).toBeInTheDocument();
+    expect(await screen.findByText('Siya')).toBeInTheDocument();
+    expect(await screen.findByText('Live Gemini RAG · Online')).toBeInTheDocument();
 
     // Click starter prompt chip
-    fireEvent.click(screen.getByRole('button', { name: 'Banarasi sarees under ₹40,000' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bridal sarees under ₹30,000' }));
 
     await waitFor(() => {
-      expect(chatService.ask).toHaveBeenCalledWith('Banarasi sarees under ₹40,000', []);
+      expect(chatService.ask).toHaveBeenCalledWith('Bridal sarees under ₹30,000', []);
     });
 
     expect(
@@ -74,6 +81,6 @@ describe('ConciergeChatWidget AI Assistant', () => {
       </MemoryRouter>
     );
 
-    expect(screen.queryByRole('button', { name: 'Open Siya Vastra AI Concierge' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Siya AI Stylist' })).toBeNull();
   });
 });

@@ -27,6 +27,7 @@ export interface ChatReplyDTO {
 export interface ChatStatusDTO {
   ready: boolean;
   spaceConfigured: boolean;
+  hfRouterConfigured?: boolean;
   mode: string;
 }
 
