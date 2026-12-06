@@ -100,14 +100,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       onMouseLeave={() => setMegaMenu(null)}
       className="sticky top-0 z-40 glass-surface border-b gold-hairline backdrop-blur-md bg-[#fcfaf7]/90 relative"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3 xl:gap-5">
         {/* Brand Logo — Navigates to /customerhome */}
         <Link to="/customerhome" className="flex items-center flex-shrink-0">
           <BrandLogo variant="light" />
         </Link>
 
         {/* Quiet Luxury Hover Mega-Menu Triggers */}
-        <nav aria-label="Couture Collections" className="hidden lg:flex items-center gap-5 text-xs font-bold uppercase tracking-widest text-slate-700">
+        <nav aria-label="Couture Collections" className="hidden lg:flex items-center gap-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 flex-shrink-0">
           {(['WOMEN', 'MEN', 'BRIDAL'] as const).map((key) => (
             <button
               key={key}
@@ -195,8 +195,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 <div className="w-7 h-7 rounded-xl bg-[#881337] text-white flex items-center justify-center text-xs font-bold shadow-sm">
                   {user.username ? user.username.charAt(0).toUpperCase() : 'U'}
                 </div>
-                <div className="hidden sm:flex flex-col text-left">
-                  <span className="text-xs font-bold text-slate-800 leading-tight">
+                <div className="hidden sm:flex flex-col text-left max-w-[105px]">
+                  <span className="text-xs font-bold text-slate-800 leading-tight truncate">
                     {user.username}
                   </span>
                   <span className="text-[10px] text-rose-800 font-medium leading-none">
