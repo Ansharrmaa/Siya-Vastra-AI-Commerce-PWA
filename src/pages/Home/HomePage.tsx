@@ -29,6 +29,7 @@ import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroS
 import { RoyalFestiveDealsSection, FestiveFilterAction } from '@/components/home/RoyalFestiveDealsSection';
 import { SaleLivePoster } from '@/components/home/SaleLivePoster';
 import { OccasionBentoLookbook } from '@/components/home/OccasionBentoLookbook';
+import { StateHeritageStrip } from '@/components/home/StateHeritageStrip';
 import { SideDealsDrawer } from '@/components/common/SideDealsDrawer';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
@@ -598,6 +599,9 @@ export const HomePage: React.FC = () => {
             document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
           }}
         />
+
+        {/* ================= 2.85 WEAVES OF INDIA — SHOP BY STATE ================= */}
+        <StateHeritageStrip />
 
         {/* ================= 3. PRODUCT LIST SECTION ================= */}
         <section id="product-catalog" className="quiet-luxury-ivory py-16 px-4 sm:px-6 lg:px-8 border-b gold-hairline">

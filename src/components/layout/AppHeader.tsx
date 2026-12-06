@@ -33,11 +33,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [megaMenu, setMegaMenu] = useState<'WOMEN' | 'MEN' | 'BRIDAL' | null>(null);
+  const [megaMenu, setMegaMenu] = useState<'WOMEN' | 'MEN' | 'BRIDAL' | 'HERITAGE' | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const MEGA_ITEMS: Record<
-    'WOMEN' | 'MEN' | 'BRIDAL',
+    'WOMEN' | 'MEN' | 'BRIDAL' | 'HERITAGE',
     { title: string; subtitle: string; image: string; links: Array<{ label: string; to: string }> }
   > = {
     WOMEN: {
@@ -71,6 +71,17 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         { label: 'Groom Sherwanis', to: '/customerhome?audience=MEN&occasion=Bridal#product-catalog' },
         { label: 'Ceremonial Veils & Doshaalas', to: '/customerhome?audience=UNISEX&occasion=Bridal#product-catalog' },
         { label: 'Haute Couture ₹55,000+', to: '/customerhome?sort=price_desc#product-catalog' },
+      ],
+    },
+    HERITAGE: {
+      title: 'Weaves of India — Heritage Atlas',
+      subtitle: 'GI-tagged state couture across North, West, South, East & Northeast',
+      image: '/images/sarees/paithani-peacock.jpg',
+      links: [
+        { label: 'Rajasthan · Bandhani & Jodhpuri', to: '/heritage?state=rajasthan' },
+        { label: 'Uttar Pradesh · Banarasi & Chikankari', to: '/heritage?state=uttar-pradesh' },
+        { label: 'Tamil Nadu · Kanjeevaram Zari', to: '/heritage?state=tamil-nadu' },
+        { label: 'Explore All 18 Heritage States →', to: '/heritage' },
       ],
     },
   };
@@ -108,7 +119,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         {/* Quiet Luxury Hover Mega-Menu Triggers */}
         <nav aria-label="Couture Collections" className="hidden lg:flex items-center gap-4 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-700 flex-shrink-0">
-          {(['WOMEN', 'MEN', 'BRIDAL'] as const).map((key) => (
+          {(['WOMEN', 'MEN', 'BRIDAL', 'HERITAGE'] as const).map((key) => (
             <button
               key={key}
               type="button"
@@ -116,7 +127,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
               onClick={() => {
                 setMegaMenu(null);
                 navigate(
-                  key === 'BRIDAL'
+                  key === 'HERITAGE'
+                    ? '/heritage'
+                    : key === 'BRIDAL'
                     ? '/customerhome?occasion=Bridal#product-catalog'
                     : `/customerhome?audience=${key}#product-catalog`
                 );
@@ -127,7 +140,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   : 'border-transparent hover:text-[#881337]'
               }`}
             >
-              {key === 'WOMEN' ? "Women's" : key === 'MEN' ? "Men's" : 'Bridal'}
+              {key === 'WOMEN'
+                ? "Women's"
+                : key === 'MEN'
+                ? "Men's"
+                : key === 'BRIDAL'
+                ? 'Bridal'
+                : 'Heritage'}
             </button>
           ))}
         </nav>

@@ -130,6 +130,19 @@ export const ConciergeChatWidget: React.FC = () => {
     }
   }, [messages, isOpen, sending]);
 
+  useEffect(() => {
+    const handleExternalPrompt = (event: Event) => {
+      const custom = event as CustomEvent<{ prompt?: string }>;
+      setIsOpen(true);
+      const prompt = custom.detail?.prompt?.trim();
+      if (prompt) {
+        void sendPrompt(prompt);
+      }
+    };
+    window.addEventListener('sv:ask-siya', handleExternalPrompt);
+    return () => window.removeEventListener('sv:ask-siya', handleExternalPrompt);
+  });
+
   const shouldHide = HIDDEN_PATH_PREFIXES.some((prefix) =>
     location.pathname.toLowerCase().startsWith(prefix)
   );

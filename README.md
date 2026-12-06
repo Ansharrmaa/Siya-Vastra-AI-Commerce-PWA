@@ -6,7 +6,7 @@
 [![Backend API](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render)](https://siya-vastra-backend.onrender.com)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Vitest-67%20Passing%20(25%20Files)-success?style=flat-square)](#verification--testing)
+[![Tests](https://img.shields.io/badge/Vitest-69%20Passing%20(26%20Files)-success?style=flat-square)](#verification--testing)
 
 ---
 
@@ -24,6 +24,7 @@
 - **"Quiet Luxury" Editorial Design System:** Alternating warm ivory (`#fcfaf7`) & sandstone (`#f5ede4`) sections, 1px antique-gold hairlines, and *Playfair Display* italic typography.
 - **Hover Mega-Menu & Smart Search:** Category mega-menus (*Women's*, *Men's*, *Bridal*) with featured masterpiece previews and debounced keyboard-navigable navbar search (`/` shortcut).
 - **Editorial Bento Lookbook & "Sale Is Live" Poster:** Interactive 4-card *Shop by Occasion* Bento grid (*Bridal Trousseau*, *Groom Baraat*, *Festive Diwali*, *Reception Drapes*) and Royal Festive Deals countdown.
+- **Weaves of India — 18-State Heritage Atlas (`/heritage`):** Interactive India craft-cluster map, region filters (*North, West, South, East, Northeast, Central*), GI-tag & color-palette dossiers for Women's & Men's regional attire, *Ask Siya* state prompts, and live catalog matching.
 - **Product Card Hover Magic & Quick View:** Portrait zoom + 2nd-image crossfade on hover, Warm Champagne Shimmer loading skeletons, and `QuickViewModal` with **S / M / L / XL / Bespoke** quick size pills.
 - **Product Detail Experience:** *"Complete the Look"* pairing recommendations, verified buyer reviews, restock alerts, and a **Sticky Mobile Buy Bar**.
 - **Installable Android & iPhone PWA:** Complete `manifest.webmanifest`, service worker (`sw.js`), 192×192 & 512×512 app icons, iOS `apple-mobile-web-app` tags, iPhone safe-area padding, and a thumb-friendly **Mobile Bottom Navigation Bar**.
@@ -51,4 +52,4 @@ npx vitest run --fileParallelism=false
 ```
 
 - **Production Build:** `tsc && vite build` passed cleanly.
-- **Vitest Suite:** **25 test files passed (25), 67 tests passed (67)** covering Customer flows, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, PWA Install Prompt, Time-of-Day Login Greeting, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.
+- **Vitest Suite:** **26 test files passed (26), 69 tests passed (69)** covering Customer flows, Weaves of India Heritage Atlas, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, PWA Install Prompt, Time-of-Day Login Greeting, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.

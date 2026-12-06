@@ -167,6 +167,11 @@ export const SiteFooter: React.FC<SiteFooterProps> = ({ onSelectCollection }) =>
           </h4>
           <ul className="space-y-2.5 text-xs">
             <li>
+              <Link to="/heritage" className="text-amber-300 hover:text-amber-200 font-semibold transition-colors">
+                Weaves of India (By State)
+              </Link>
+            </li>
+            <li>
               <Link to="/orders" className="text-stone-400 hover:text-amber-300 transition-colors">
                 Track Your Order
               </Link>

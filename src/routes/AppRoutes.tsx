@@ -10,6 +10,7 @@ import { DashboardPage } from '@/pages/Dashboard/DashboardPage';
 import { ChangePasswordPage } from '@/pages/ChangePassword/ChangePasswordPage';
 import { HomePage } from '@/pages/Home/HomePage';
 import { ProductDetailPage } from '@/pages/Products/ProductDetailPage';
+import { HeritageAtlasPage } from '@/pages/Heritage/HeritageAtlasPage';
 import { WishlistPage } from '@/pages/Wishlist/WishlistPage';
 import { CartPage } from '@/pages/Cart/CartPage';
 import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
@@ -25,6 +26,7 @@ export const AppRoutes: React.FC = () => {
       <Route path="/" element={<HomePage />} />
       <Route path="/customerhome" element={<HomePage />} />
       <Route path="/products/:id" element={<ProductDetailPage />} />
+      <Route path="/heritage" element={<HeritageAtlasPage />} />
 
       {/* Protected Wishlist */}
       <Route
