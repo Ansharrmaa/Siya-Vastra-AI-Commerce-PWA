@@ -1906,7 +1906,11 @@ export const AdminDashboardPage: React.FC = () => {
         )}
       </AdminModal>
 
-      <AdminAiAnalystPanel isOpen={aiAnalystOpen} onClose={() => setAiAnalystOpen(false)} />
+      <AdminAiAnalystPanel
+        isOpen={aiAnalystOpen}
+        onOpen={() => setAiAnalystOpen(true)}
+        onClose={() => setAiAnalystOpen(false)}
+      />
     </div>
   );
 };

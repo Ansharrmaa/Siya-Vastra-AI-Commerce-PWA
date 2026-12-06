@@ -14,6 +14,7 @@ import { AdminAiMetricsSnapshot, AdminAiTurn } from '@/types/admin';
 
 interface AdminAiAnalystPanelProps {
   isOpen: boolean;
+  onOpen: () => void;
   onClose: () => void;
 }
 
@@ -32,7 +33,11 @@ const STARTER_PROMPTS = [
 const formatInr = (val: number | string | undefined) =>
   `₹${Number(val ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
-export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({ isOpen, onClose }) => {
+export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({
+  isOpen,
+  onOpen,
+  onClose,
+}) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -52,8 +57,6 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({ isOpen
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, loading, isOpen]);
-
-  if (!isOpen) return null;
 
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
@@ -100,42 +103,60 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({ isOpen
     void sendPrompt(input);
   };
 
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label="Open Siya Admin AI Analyst"
+        className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2.5 pl-3 pr-4 py-2.5 rounded-full bg-gradient-to-r from-[#881337] via-[#9f1239] to-[#6b0f2b] text-white shadow-2xl border border-amber-300/35 hover:brightness-110 transition-all cursor-pointer"
+      >
+        <span className="w-8 h-8 rounded-full bg-amber-300/20 border border-amber-200/40 flex items-center justify-center text-amber-200">
+          <Sparkles className="w-4 h-4" />
+        </span>
+        <span className="text-left leading-tight">
+          <span className="block text-xs font-bold tracking-wide text-amber-100">Siya Admin AI</span>
+          <span className="block text-[10px] text-rose-100/80">Ask live store data</span>
+        </span>
+      </button>
+    );
+  }
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-sm p-3 sm:p-5"
+      className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2rem)] sm:w-[410px] h-[560px] max-h-[82vh] flex flex-col rounded-3xl bg-white border border-rose-900/20 shadow-2xl overflow-hidden"
       role="dialog"
-      aria-modal="true"
+      aria-modal="false"
       aria-label="Siya Admin BI Analyst"
     >
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-3xl bg-white border border-rose-900/15 shadow-2xl overflow-hidden">
-        {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#881337] via-[#9f1239] to-[#6b0f2b] text-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-amber-300/20 border border-amber-200/30 flex items-center justify-center text-amber-200">
-              <Sparkles className="w-5 h-5" />
-            </span>
-            <div>
-              <h2 className="text-base font-serif font-bold tracking-tight flex items-center gap-2">
-                Siya Admin BI Analyst
-                <span className="text-[10px] font-sans font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-100">
-                  Live DB
-                </span>
-              </h2>
-              <p className="text-[11px] text-rose-100/85">
-                Real-time analytics across orders, stock, tickets, coupons &amp; users
-              </p>
-            </div>
+      {/* Header */}
+      <div className="px-4 py-3.5 bg-gradient-to-r from-[#881337] via-[#9f1239] to-[#6b0f2b] text-white flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <span className="w-9 h-9 rounded-2xl bg-amber-300/20 border border-amber-200/30 flex items-center justify-center text-amber-200">
+            <Sparkles className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-serif font-bold tracking-tight flex items-center gap-1.5">
+              Siya Admin BI Analyst
+              <span className="text-[9px] font-sans font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-300/20 text-amber-100">
+                Live DB
+              </span>
+            </h2>
+            <p className="text-[10px] text-rose-100/85">
+              Orders, stock, tickets, coupons &amp; cohorts
+            </p>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Admin AI Analyst"
-            className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close Admin AI Analyst"
+          className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
         {/* Live Metric Badges (populated on first response) */}
         {metrics && (
@@ -234,7 +255,6 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({ isOpen
             <span>Ask</span>
           </button>
         </form>
-      </div>
     </div>
   );
 };

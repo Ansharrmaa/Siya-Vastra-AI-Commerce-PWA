@@ -258,8 +258,8 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
               type="password"
               value={newAdminPassword}
               onChange={(e) => onChangeNewAdminPassword(e.target.value)}
-              placeholder="Password (min 6 chars) *"
-              minLength={6}
+              placeholder="Password (min 8 chars) *"
+              minLength={8}
               required
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
             />
@@ -267,7 +267,7 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
 
           <button
             type="submit"
-            disabled={submitting || !newAdminUsername || !newAdminEmail || !newAdminFullName || newAdminPassword.length < 6}
+            disabled={submitting || !newAdminUsername || !newAdminEmail || !newAdminFullName || newAdminPassword.length < 8}
             className="w-full btn-maroon-solid py-2.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
           >
             Create Admin Account

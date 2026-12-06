@@ -35,7 +35,7 @@ describe('Admin AI Analyst & Create New Admin UI', () => {
       },
     });
 
-    render(<AdminAiAnalystPanel isOpen={true} onClose={vi.fn()} />);
+    render(<AdminAiAnalystPanel isOpen={true} onOpen={vi.fn()} onClose={vi.fn()} />);
 
     const input = screen.getByPlaceholderText(/Ask about revenue/i);
     fireEvent.change(input, { target: { value: 'How is revenue doing?' } });
