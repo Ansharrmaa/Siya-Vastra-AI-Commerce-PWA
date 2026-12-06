@@ -6,7 +6,7 @@
 [![Backend API](https://img.shields.io/badge/API-Render-46E3B7?style=flat-square&logo=render)](https://siya-vastra-backend.onrender.com)
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Vitest-65%20Passing%20(24%20Files)-success?style=flat-square)](#verification--testing)
+[![Tests](https://img.shields.io/badge/Vitest-67%20Passing%20(25%20Files)-success?style=flat-square)](#verification--testing)
 
 ---
 
@@ -15,7 +15,7 @@
 - **Customer Storefront & PWA:** https://siya-vastra.vercel.app
 - **Admin Console:** https://siya-vastra.vercel.app/admin
 - **Backend API (Render):** https://siya-vastra-backend.onrender.com
-- **Backend Repository:** `Ansharrmaa/REG-LOG-BACKEND-APP` *(recommended rename: `siya-vastra-enterprise-commerce-api`)*
+- **Backend Repository:** [Ansharrmaa/Siya-Vastra-Enterprise-Commerce-API](https://github.com/Ansharrmaa/Siya-Vastra-Enterprise-Commerce-API)
 
 ---
 
@@ -51,4 +51,4 @@ npx vitest run --fileParallelism=false
 ```
 
 - **Production Build:** `tsc && vite build` passed cleanly.
-- **Vitest Suite:** **24 test files passed (24), 65 tests passed (65)** covering Customer flows, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.
+- **Vitest Suite:** **25 test files passed (25), 67 tests passed (67)** covering Customer flows, Razorpay UPI QR/VPA, Guest Bag, Reviews, Festive Deals, Quiet Luxury UI, Mobile Bottom Nav, PWA Install Prompt, Time-of-Day Login Greeting, Admin AI Analyst, Admin Profile, RBAC, Promotions, Audit Logs, and Cohort Analytics.
