@@ -8,8 +8,10 @@ import {
   Minus,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
@@ -38,6 +40,7 @@ type WardrobeTab = 'ALL' | 'WOMEN' | 'MEN';
 const GarmentCard: React.FC<{
   item: StateGarmentItem;
   liveProduct?: ProductDTO;
+  loadingCatalog: boolean;
   genderLabel: 'Women' | 'Men';
   stateName: string;
   isAdmin: boolean;
@@ -48,10 +51,10 @@ const GarmentCard: React.FC<{
   onStepQuantity: (product: ProductDTO, nextQty: number) => void;
   onQuickView: (product: ProductDTO) => void;
   onToggleWishlist: (productId: number) => void;
-  onStyleWithSiya: (item: StateGarmentItem) => void;
 }> = ({
   item,
   liveProduct,
+  loadingCatalog,
   genderLabel,
   stateName,
   isAdmin,
@@ -62,14 +65,27 @@ const GarmentCard: React.FC<{
   onStepQuantity,
   onQuickView,
   onToggleWishlist,
-  onStyleWithSiya,
 }) => {
   const displayImage = liveProduct?.imageUrls?.[0] || item.imageUrl;
   const displayPrice = liveProduct ? Number(liveProduct.price) : item.priceInr;
   const outOfStock = liveProduct ? liveProduct.stock <= 0 : false;
 
-  const imageBlock = (
-    <div className="relative aspect-[3/4] rounded-xl overflow-hidden bg-[#f5ede4] border gold-hairline">
+  const fallbackPreviewProduct: ProductDTO = liveProduct || {
+    id: 0,
+    name: item.name,
+    description: `${item.pattern} · ${item.fabric} · Crafted for ${item.occasion} (${stateName}).`,
+    price: item.priceInr,
+    stock: 0,
+    categoryName: `${stateName} Couture`,
+    categoryId: 0,
+    imageUrls: displayImage ? [displayImage] : [],
+    audience: genderLabel === 'Women' ? 'WOMEN' : 'MEN',
+    occasion: item.occasion,
+    originState: stateName,
+  };
+
+  const photoContent = (
+    <>
       {displayImage ? (
         <img
           src={displayImage}
@@ -79,7 +95,7 @@ const GarmentCard: React.FC<{
         />
       ) : (
         <div
-          className="w-full h-full flex flex-col items-center justify-center p-4 text-center relative"
+          className="w-full h-full flex flex-col items-center justify-center p-4 text-center"
           style={{
             background: `linear-gradient(145deg, ${item.swatchHex}22 0%, #f5ede4 55%, ${item.swatchHex}33 100%)`,
           }}
@@ -96,87 +112,106 @@ const GarmentCard: React.FC<{
           </p>
         </div>
       )}
-
-      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-sm text-[10px] font-bold text-[#881337] border gold-hairline">
-        {genderLabel}
-      </span>
-
-      {liveProduct && (
-        <div className="absolute top-2 right-2 flex flex-col gap-1">
-          {!isAdmin && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                onToggleWishlist(liveProduct.id);
-              }}
-              aria-label={`Save ${item.name} to wishlist`}
-              className="w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-red-500 shadow-xs cursor-pointer"
-            >
-              <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              onQuickView(liveProduct);
-            }}
-            aria-label={`Quick view ${item.name}`}
-            className="w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-[#881337] shadow-xs cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-    </div>
+    </>
   );
 
   return (
-    <div className="group rounded-2xl bg-white border gold-hairline p-3 flex flex-col justify-between gap-2.5 shadow-2xs hover:shadow-lg hover:border-amber-500/60 transition-all duration-300">
-      <div className="space-y-2">
-        {liveProduct ? (
-          <Link to={`/products/${liveProduct.id}`} className="block">
-            {imageBlock}
-          </Link>
-        ) : (
-          imageBlock
-        )}
+    <div className="group rounded-3xl bg-white border gold-hairline p-3 flex flex-col justify-between gap-2.5 shadow-sm hover:shadow-xl hover:border-amber-500/50 transition-all duration-300">
+      <div>
+        {/* Product Image with Glassmorphic Wishlist & Quick View Overlays */}
+        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3 bg-[#f5ede4]">
+          {liveProduct ? (
+            <Link to={`/products/${liveProduct.id}`} className="block w-full h-full">
+              {photoContent}
+            </Link>
+          ) : (
+            <div className="w-full h-full">{photoContent}</div>
+          )}
 
-        <div className="space-y-1 px-0.5">
+          {/* Top-right floating Wishlist & Quick View buttons */}
+          <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
+            {!isAdmin && liveProduct && (
+              <button
+                type="button"
+                onClick={() => onToggleWishlist(liveProduct.id)}
+                aria-label={`Save ${item.name} to wishlist`}
+                className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-red-500 hover:scale-110 active:scale-95 transition-all shadow-sm cursor-pointer"
+              >
+                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-red-500 text-red-500' : ''}`} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onQuickView(fallbackPreviewProduct)}
+              aria-label={`Quick view ${item.name}`}
+              title="Quick View without losing scroll"
+              className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-slate-700 hover:text-[#881337] hover:scale-110 active:scale-95 transition-all shadow-sm cursor-pointer"
+            >
+              <Eye className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Hover Quick View Pill at bottom of photo */}
+          <button
+            type="button"
+            onClick={() => onQuickView(fallbackPreviewProduct)}
+            className="absolute bottom-2.5 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity px-3.5 py-1.5 rounded-full bg-white/95 backdrop-blur-sm text-[#881337] text-[11px] font-bold shadow-md flex items-center gap-1.5 whitespace-nowrap cursor-pointer border border-rose-200"
+          >
+            <Eye className="w-3 h-3" />
+            <span>Quick View</span>
+          </button>
+        </div>
+
+        {/* 1 Crisp Tag + Title (matching main catalog density) */}
+        <div className="px-1 space-y-2">
+          <div>
+            <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-[#881337]/10 text-[#881337] border border-[#881337]/15">
+              {liveProduct?.categoryName || `${stateName} · ${genderLabel}`}
+            </span>
+          </div>
+
           {liveProduct ? (
             <Link to={`/products/${liveProduct.id}`} className="block">
-              <h4 className="font-serif font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug group-hover:text-[#881337] transition-colors">
+              <h4 className="font-serif font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-maroon-800 transition-colors leading-snug">
                 {item.name}
               </h4>
             </Link>
           ) : (
-            <h4 className="font-serif font-bold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug">
+            <h4 className="font-serif font-bold text-slate-900 text-sm line-clamp-2 leading-snug">
               {item.name}
             </h4>
           )}
-          <p className="text-[11px] text-slate-600 line-clamp-1">
-            <strong className="text-slate-800">Pattern:</strong> {item.pattern}
-          </p>
-          <p className="text-[11px] text-slate-500 line-clamp-1">
-            <strong className="text-slate-700">Fabric:</strong> {item.fabric}
-          </p>
         </div>
       </div>
 
-      <div className="pt-2 border-t gold-hairline flex items-center justify-between gap-2 px-0.5">
-        <div>
-          <div className="text-sm font-serif font-bold text-[#881337]">
+      {/* Clean Price, Rating & Add to Bag Row */}
+      <div className="px-1 pt-3 mt-1 border-t gold-hairline flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-base font-bold font-serif text-[#881337]">
             ₹{displayPrice.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[10px] text-slate-400 truncate max-w-[100px]">
-            {item.occasion}
-          </div>
+          </span>
+          {(liveProduct?.reviewCount ?? 0) > 0 && (
+            <Link
+              to={`/products/${liveProduct!.id}#patron-reviews`}
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-bold"
+            >
+              <span>{Number(liveProduct!.averageRating || 0).toFixed(1)}</span>
+              <Star className="w-2.5 h-2.5 fill-white text-white" />
+            </Link>
+          )}
         </div>
 
-        {liveProduct && !isAdmin ? (
+        {isAdmin ? (
+          <Link
+            to="/admin/dashboard"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 text-[10px] font-bold transition-colors"
+          >
+            <ShieldCheck className="w-3 h-3 text-amber-700" />
+            <span>Admin</span>
+          </Link>
+        ) : liveProduct ? (
           inCartQty > 0 ? (
-            <div className="inline-flex items-center border border-rose-300 rounded-full bg-rose-50/80 overflow-hidden">
+            <div className="inline-flex items-center border border-rose-300 rounded-xl bg-rose-50/70 shadow-sm overflow-hidden">
               <button
                 type="button"
                 disabled={isAdding}
@@ -184,9 +219,9 @@ const GarmentCard: React.FC<{
                 className="p-1.5 text-[#881337] hover:bg-rose-100 cursor-pointer"
                 aria-label={`Decrease quantity for ${item.name}`}
               >
-                <Minus className="w-3 h-3" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="px-2 text-[11px] font-bold text-[#881337]">{inCartQty}</span>
+              <span className="px-2 text-xs font-bold text-[#881337]">{inCartQty}</span>
               <button
                 type="button"
                 disabled={isAdding || inCartQty >= liveProduct.stock}
@@ -194,7 +229,7 @@ const GarmentCard: React.FC<{
                 className="p-1.5 text-[#881337] hover:bg-rose-100 cursor-pointer"
                 aria-label={`Increase quantity for ${item.name}`}
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
@@ -202,19 +237,21 @@ const GarmentCard: React.FC<{
               type="button"
               disabled={isAdding || outOfStock}
               onClick={() => onAddToBag(liveProduct)}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#881337] hover:bg-[#6b0f2c] disabled:opacity-50 text-white text-[10px] font-bold shadow-2xs transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#881337] hover:bg-[#6b0f2c] disabled:opacity-50 text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer shrink-0"
             >
-              <ShoppingBag className="w-3 h-3" />
+              <ShoppingBag className="w-3.5 h-3.5" />
               <span>{outOfStock ? 'Sold Out' : 'Add to Bag'}</span>
             </button>
           )
         ) : (
           <button
             type="button"
-            onClick={() => onStyleWithSiya(item)}
-            className="px-2.5 py-1.5 rounded-full bg-[#f5ede4] hover:bg-[#881337] text-[#881337] hover:text-white text-[10px] font-bold border gold-hairline transition-colors cursor-pointer shrink-0"
+            disabled
+            title="Catalog syncing with backend"
+            className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 text-slate-400 text-[10px] font-bold cursor-not-allowed shrink-0"
           >
-            Style with Siya
+            <ShoppingBag className="w-3 h-3" />
+            <span>{loadingCatalog ? 'Loading...' : 'Syncing'}</span>
           </button>
         )}
       </div>
@@ -235,6 +272,7 @@ export const HeritageAtlasPage: React.FC = () => {
   });
 
   const [catalogProducts, setCatalogProducts] = useState<ProductDTO[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [addingId, setAddingId] = useState<number | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<ProductDTO | null>(null);
   const [notifyProduct, setNotifyProduct] = useState<ProductDTO | null>(null);
@@ -260,6 +298,7 @@ export const HeritageAtlasPage: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
+    setLoadingCatalog(true);
     productService
       .getProducts({ includeStateArchive: true })
       .then((res) => {
@@ -269,6 +308,9 @@ export const HeritageAtlasPage: React.FC = () => {
       })
       .catch(() => {
         if (mounted) setCatalogProducts([]);
+      })
+      .finally(() => {
+        if (mounted) setLoadingCatalog(false);
       });
     return () => {
       mounted = false;
@@ -352,16 +394,6 @@ export const HeritageAtlasPage: React.FC = () => {
     );
   };
 
-  const handleStyleItem = (item: StateGarmentItem) => {
-    window.dispatchEvent(
-      new CustomEvent('sv:ask-siya', {
-        detail: {
-          prompt: `How should I style the ${activeState.name} "${item.name}" (${item.pattern}, ${item.fabric}) for ${item.occasion}?`,
-        },
-      })
-    );
-  };
-
   return (
     <div className="min-h-screen flex flex-col quiet-luxury-ivory">
       <AppHeader />
@@ -416,10 +448,9 @@ export const HeritageAtlasPage: React.FC = () => {
           </div>
         </section>
 
-        {/* ROW 1: LEFT = STATE-DIVIDED MAP | RIGHT = ALL TEXT & DOSSIER */}
+        {/* ROW 1: LEFT = STATE-DIVIDED MAP | RIGHT = ALL TEXT & STATES */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Left Side: Interactive State-Divided India Map Only */}
             <div className="lg:col-span-5 flex flex-col">
               <IndiaHeritageMap
                 states={INDIAN_STATE_COUTURE}
@@ -428,7 +459,6 @@ export const HeritageAtlasPage: React.FC = () => {
               />
             </div>
 
-            {/* Right Side: All Editorial Text, GI Tags, Tradition & Pattern Analysis */}
             <div className="lg:col-span-7 rounded-3xl bg-white border gold-hairline p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-sm">
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b gold-hairline">
@@ -506,7 +536,6 @@ export const HeritageAtlasPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* States (18) Selector Box on Right to Match Map Height */}
               <div className="rounded-2xl quiet-luxury-ivory border gold-hairline p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                   <span>States ({filteredStates.length})</span>
@@ -554,7 +583,7 @@ export const HeritageAtlasPage: React.FC = () => {
           </div>
         </section>
 
-        {/* ROW 2: FULL-WIDTH BELOW BOTH SIDES — CLOTHS ONLY (5 WOMEN + 5 MEN FOR THIS STATE) */}
+        {/* ROW 2: FULL-WIDTH BELOW BOTH SIDES — CLOTHS ONLY (CATALOG CARDS) */}
         <section
           aria-label={`${activeState.name} Traditional Dresses`}
           className="quiet-luxury-sandstone border-t gold-hairline py-10 px-4 sm:px-6 lg:px-8 mt-4"
@@ -614,6 +643,7 @@ export const HeritageAtlasPage: React.FC = () => {
                         key={item.id}
                         item={item}
                         liveProduct={liveProduct}
+                        loadingCatalog={loadingCatalog}
                         genderLabel="Women"
                         stateName={activeState.name}
                         isAdmin={isAdmin}
@@ -624,7 +654,6 @@ export const HeritageAtlasPage: React.FC = () => {
                         onStepQuantity={handleStepQuantity}
                         onQuickView={setQuickViewProduct}
                         onToggleWishlist={toggleWishlist}
-                        onStyleWithSiya={handleStyleItem}
                       />
                     );
                   })}
@@ -645,6 +674,7 @@ export const HeritageAtlasPage: React.FC = () => {
                         key={item.id}
                         item={item}
                         liveProduct={liveProduct}
+                        loadingCatalog={loadingCatalog}
                         genderLabel="Men"
                         stateName={activeState.name}
                         isAdmin={isAdmin}
@@ -655,7 +685,6 @@ export const HeritageAtlasPage: React.FC = () => {
                         onStepQuantity={handleStepQuantity}
                         onQuickView={setQuickViewProduct}
                         onToggleWishlist={toggleWishlist}
-                        onStyleWithSiya={handleStyleItem}
                       />
                     );
                   })}
@@ -675,9 +704,12 @@ export const HeritageAtlasPage: React.FC = () => {
         isAlertTracked={quickViewProduct ? trackedAlertIds.has(quickViewProduct.id) : false}
         onClose={() => setQuickViewProduct(null)}
         onAddToBag={async (prod, qty, note) => {
+          if (!prod.id) return;
           await addToCart(prod.id, qty, note, buildSnapshotFromProduct(prod));
         }}
-        onToggleWishlist={(productId) => toggleWishlist(productId)}
+        onToggleWishlist={(productId) => {
+          if (productId) toggleWishlist(productId);
+        }}
         onOpenNotifyMe={(prod) => {
           setQuickViewProduct(null);
           setNotifyProduct(prod);
