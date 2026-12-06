@@ -34,7 +34,7 @@ export const IndiaHeritageMap: React.FC<IndiaHeritageMapProps> = ({
   const viewBox = (indiaMap as { viewBox: string }).viewBox || '0 0 612 696';
 
   return (
-    <div className="relative rounded-3xl quiet-luxury-sandstone border gold-hairline p-4 sm:p-5 overflow-hidden">
+    <div className="relative h-full rounded-3xl quiet-luxury-sandstone border gold-hairline p-4 sm:p-5 overflow-hidden flex flex-col justify-between">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#881337]">
           <MapPin className="w-3.5 h-3.5 text-amber-600" />

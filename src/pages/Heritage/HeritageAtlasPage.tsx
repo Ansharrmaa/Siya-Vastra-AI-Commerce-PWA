@@ -419,39 +419,13 @@ export const HeritageAtlasPage: React.FC = () => {
         {/* ROW 1: LEFT = STATE-DIVIDED MAP | RIGHT = ALL TEXT & DOSSIER */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Left Side: Interactive State-Divided India Map + Quick State Chips */}
-            <div className="lg:col-span-5 flex flex-col gap-3">
+            {/* Left Side: Interactive State-Divided India Map Only */}
+            <div className="lg:col-span-5 flex flex-col">
               <IndiaHeritageMap
                 states={INDIAN_STATE_COUTURE}
                 activeStateId={activeState.id}
                 onSelectState={selectState}
               />
-
-              <div className="rounded-2xl bg-white border gold-hairline p-3 space-y-2">
-                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  <span>States ({filteredStates.length})</span>
-                  <span className="text-[#881337]">{selectedRegion}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                  {filteredStates.map((state) => {
-                    const selected = state.id === activeState.id;
-                    return (
-                      <button
-                        key={state.id}
-                        type="button"
-                        onClick={() => selectState(state.id)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-[#881337] text-white shadow-2xs'
-                            : 'bg-[#fcfaf7] border gold-hairline text-slate-700 hover:border-[#881337]'
-                        }`}
-                      >
-                        {state.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
 
             {/* Right Side: All Editorial Text, GI Tags, Tradition & Pattern Analysis */}
@@ -529,6 +503,33 @@ export const HeritageAtlasPage: React.FC = () => {
                       <strong className="text-slate-800">Occasion:</strong> {activeState.men.occasion}
                     </p>
                   </div>
+                </div>
+              </div>
+
+              {/* States (18) Selector Box on Right to Match Map Height */}
+              <div className="rounded-2xl quiet-luxury-ivory border gold-hairline p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <span>States ({filteredStates.length})</span>
+                  <span className="text-[#881337]">{selectedRegion}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {filteredStates.map((state) => {
+                    const selected = state.id === activeState.id;
+                    return (
+                      <button
+                        key={state.id}
+                        type="button"
+                        onClick={() => selectState(state.id)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#881337] text-white shadow-2xs'
+                            : 'bg-white border gold-hairline text-slate-700 hover:border-[#881337]'
+                        }`}
+                      >
+                        {state.name}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
