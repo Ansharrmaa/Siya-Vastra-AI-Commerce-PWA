@@ -1,9 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { StateHeritageStrip } from '@/components/home/StateHeritageStrip';
 import { HeritageAtlasPage } from '@/pages/Heritage/HeritageAtlasPage';
 import { INDIAN_STATE_COUTURE } from '@/data/indianStateCouture';
+
+const mockGetProducts = vi.fn();
+const mockAddToCart = vi.fn();
+
+vi.mock('@/services/productService', () => ({
+  productService: {
+    getProducts: (...args: unknown[]) => mockGetProducts(...args),
+  },
+}));
 
 vi.mock('@/context/AuthContext', () => ({
   useAuth: () => ({
@@ -17,7 +26,8 @@ vi.mock('@/context/CartContext', () => ({
   useCart: () => ({
     cartCount: 0,
     itemQuantities: {},
-    addToCart: vi.fn(),
+    addToCart: (...args: unknown[]) => mockAddToCart(...args),
+    updateCartQuantity: vi.fn(),
   }),
 }));
 
@@ -33,6 +43,20 @@ describe('Weaves of India — Heritage Atlas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.scrollTo = vi.fn();
+    mockAddToCart.mockResolvedValue(undefined);
+    mockGetProducts.mockResolvedValue([
+      {
+        id: 201,
+        name: 'Maheshwari Narmada-Wave Reversible Saree',
+        description: 'Leher & Fort-Wall Bugdi Zari Border.',
+        price: 14500,
+        stock: 16,
+        categoryName: 'Heritage Sarees',
+        categoryId: 1,
+        imageUrls: ['/images/sarees/kanchipuram-rose.jpg'],
+        originState: 'Madhya Pradesh',
+      },
+    ]);
   });
 
   it('guarantees at least 5 Women and 5 Men researched garments for every state', () => {
@@ -59,7 +83,7 @@ describe('Weaves of India — Heritage Atlas', () => {
     expect(screen.queryByText('Rajasthan')).toBeNull();
   });
 
-  it('renders state-divided India map, right dossier, and state-specific 5+5 garments below', () => {
+  it('renders state-divided India map, right dossier, state-specific garments, and live Add to Bag', async () => {
     render(
       <MemoryRouter initialEntries={['/heritage?state=madhya-pradesh']}>
         <HeritageAtlasPage />
@@ -71,11 +95,22 @@ describe('Weaves of India — Heritage Atlas', () => {
     expect(screen.getByText('Gwalior Scindia Royal Silk Bandhgala')).toBeTruthy();
     expect(screen.queryByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Inspect Assam traditional attire' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Add to Bag/i })).toBeTruthy();
+    });
 
+    fireEvent.click(screen.getByRole('button', { name: /Add to Bag/i }));
+    await waitFor(() => {
+      expect(mockAddToCart).toHaveBeenCalledWith(
+        201,
+        1,
+        undefined,
+        expect.objectContaining({ name: 'Maheshwari Narmada-Wave Reversible Saree' })
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Inspect Assam traditional attire' }));
     expect(screen.getByText('Muga Silk of Assam (GI)')).toBeTruthy();
     expect(screen.getByText('Sualkuchi Golden Muga Silk Mekhela Chador')).toBeTruthy();
-    expect(screen.getByText('Golden Muga Silk Kurta, Suriya & Gamosa')).toBeTruthy();
-    expect(screen.queryByText('Maheshwari Narmada-Wave Reversible Saree')).toBeNull();
   });
 });

@@ -20,6 +20,7 @@ export interface ProductDTO {
   imageUrls: string[];
   audience?: AudienceSegment | string;
   occasion?: string | null;
+  originState?: string | null;
   averageRating?: number;
   reviewCount?: number;
 }
@@ -34,6 +35,8 @@ export interface ProductQueryParams {
   sort?: 'default' | 'price_asc' | 'price_desc' | 'newest' | 'top_rated';
   audience?: 'ALL' | AudienceSegment;
   occasion?: string;
+  state?: string;
+  includeStateArchive?: boolean;
 }
 
 export interface ProductReviewDTO {
@@ -105,6 +108,8 @@ export const productService = {
       if (params.sort && params.sort !== 'default') qs.set('sort', params.sort);
       if (params.audience && params.audience !== 'ALL') qs.set('audience', params.audience);
       if (params.occasion && params.occasion !== 'All') qs.set('occasion', params.occasion);
+      if (params.state && params.state.trim()) qs.set('state', params.state.trim());
+      if (params.includeStateArchive) qs.set('includeStateArchive', 'true');
     }
 
     const queryString = qs.toString();
