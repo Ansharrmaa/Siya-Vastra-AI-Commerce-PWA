@@ -1,14 +1,20 @@
 import React from 'react';
-import { CalendarClock, CalendarDays, CalendarRange, Download, TrendingUp, UserCog, UserSearch } from 'lucide-react';
+import { CalendarClock, CalendarDays, CalendarRange, Download, ShieldPlus, TrendingUp, UserCog, Users, UserSearch } from 'lucide-react';
 import { AdminBusinessReportDTO, AdminUserDTO } from '@/types/admin';
 
 interface AdminUsersTabProps {
+  usersList: AdminUserDTO[];
   lookupUserId: string;
   viewedUser: AdminUserDTO | null;
   modUserId: string;
   modUsername: string;
   modEmail: string;
   modRole: 'CUSTOMER' | 'ADMIN';
+  newAdminUsername: string;
+  newAdminEmail: string;
+  newAdminFullName: string;
+  newAdminMobile: string;
+  newAdminPassword: string;
   submitting: boolean;
   successMsg: string | null;
   errorMsg: string | null;
@@ -20,15 +26,28 @@ interface AdminUsersTabProps {
   onChangeModRole: (r: 'CUSTOMER' | 'ADMIN') => void;
   onLoadUserForModify: () => void;
   onModifyUser: (e: React.FormEvent) => void;
+  onChangeNewAdminUsername: (v: string) => void;
+  onChangeNewAdminEmail: (v: string) => void;
+  onChangeNewAdminFullName: (v: string) => void;
+  onChangeNewAdminMobile: (v: string) => void;
+  onChangeNewAdminPassword: (v: string) => void;
+  onCreateAdmin: (e: React.FormEvent) => void;
+  onSelectUserRow: (user: AdminUserDTO) => void;
 }
 
 export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
+  usersList,
   lookupUserId,
   viewedUser,
   modUserId,
   modUsername,
   modEmail,
   modRole,
+  newAdminUsername,
+  newAdminEmail,
+  newAdminFullName,
+  newAdminMobile,
+  newAdminPassword,
   submitting,
   successMsg,
   errorMsg,
@@ -40,6 +59,13 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onChangeModRole,
   onLoadUserForModify,
   onModifyUser,
+  onChangeNewAdminUsername,
+  onChangeNewAdminEmail,
+  onChangeNewAdminFullName,
+  onChangeNewAdminMobile,
+  onChangeNewAdminPassword,
+  onCreateAdmin,
+  onSelectUserRow,
 }) => (
   <div className="space-y-5">
     {successMsg && (
@@ -175,6 +201,127 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             Save User Changes
           </button>
         </form>
+      </section>
+    </div>
+
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      {/* Create New Admin */}
+      <section className="glass-surface-elevated rounded-3xl p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
+            <ShieldPlus className="w-4 h-4" />
+          </span>
+          <div>
+            <h2 className="text-base font-serif font-bold text-slate-900">Create New Admin</h2>
+            <p className="text-[11px] text-slate-500">Provision a verified ADMIN account directly</p>
+          </div>
+        </div>
+
+        <form onSubmit={onCreateAdmin} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              value={newAdminUsername}
+              onChange={(e) => onChangeNewAdminUsername(e.target.value)}
+              placeholder="Admin Username *"
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
+            />
+            <input
+              type="text"
+              value={newAdminFullName}
+              onChange={(e) => onChangeNewAdminFullName(e.target.value)}
+              placeholder="Full Name *"
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
+            />
+          </div>
+
+          <input
+            type="email"
+            value={newAdminEmail}
+            onChange={(e) => onChangeNewAdminEmail(e.target.value)}
+            placeholder="Admin Email *"
+            required
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input
+              type="tel"
+              value={newAdminMobile}
+              onChange={(e) => onChangeNewAdminMobile(e.target.value)}
+              placeholder="Mobile (optional)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
+            />
+            <input
+              type="password"
+              value={newAdminPassword}
+              onChange={(e) => onChangeNewAdminPassword(e.target.value)}
+              placeholder="Password (min 6 chars) *"
+              minLength={6}
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-[#881337]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || !newAdminUsername || !newAdminEmail || !newAdminFullName || newAdminPassword.length < 6}
+            className="w-full btn-maroon-solid py-2.5 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-60"
+          >
+            Create Admin Account
+          </button>
+        </form>
+      </section>
+
+      {/* Users & Admins Directory */}
+      <section className="glass-surface-elevated rounded-3xl p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-rose-50 text-[#881337] flex items-center justify-center">
+              <Users className="w-4 h-4" />
+            </span>
+            <div>
+              <h2 className="text-base font-serif font-bold text-slate-900">Admins &amp; Users Directory</h2>
+              <p className="text-[11px] text-slate-500">Click any row to populate Modify User fields</p>
+            </div>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 text-[#881337]">
+            {usersList.length} total
+          </span>
+        </div>
+
+        <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white">
+          {usersList.length === 0 ? (
+            <p className="p-4 text-xs text-slate-500 text-center">No user accounts loaded yet.</p>
+          ) : (
+            usersList.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                onClick={() => onSelectUserRow(u)}
+                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-rose-50/50 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    #{u.id} {u.username}
+                  </p>
+                  <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
+                    u.role === 'ADMIN'
+                      ? 'bg-[#881337] text-amber-200'
+                      : 'bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  {u.role}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
       </section>
     </div>
   </div>

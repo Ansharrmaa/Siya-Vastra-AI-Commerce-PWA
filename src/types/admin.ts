@@ -88,3 +88,35 @@ export interface AdminTimeSeriesReportDTO {
   conversionRatePct: number;
   points: AdminTimeSeriesBucket[];
 }
+
+export interface AdminCreateAdminRequest {
+  username: string;
+  email: string;
+  fullName: string;
+  mobileNumber?: string;
+  password: string;
+}
+
+export interface AdminAiTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AdminAiMetricsSnapshot {
+  revenue: number | string;
+  aov: number | string;
+  conversionRatePct: number;
+  successOrders: number;
+  failedOrders: number;
+  outOfStockCount: number;
+  lowStockCount: number;
+  openTickets: number;
+  totalUsers: number;
+  adminCount: number;
+}
+
+export interface AdminAiAskResponse {
+  reply: string;
+  mode: string;
+  metrics: AdminAiMetricsSnapshot;
+}

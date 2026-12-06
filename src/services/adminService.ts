@@ -1,7 +1,10 @@
 import { apiClient } from './apiClient';
 import {
   AdminAddProductRequest,
+  AdminAiAskResponse,
+  AdminAiTurn,
   AdminBusinessReportDTO,
+  AdminCreateAdminRequest,
   AdminModifyUserRequest,
   AdminProductDTO,
   AdminTimeSeriesReportDTO,
@@ -68,6 +71,16 @@ export const adminService = {
     return res.message;
   },
 
+  async listUsers(): Promise<AdminUserDTO[]> {
+    const res = await apiClient.get<ApiWrapper<AdminUserDTO[]>>('/admin/users');
+    return res.data || [];
+  },
+
+  async createAdmin(payload: AdminCreateAdminRequest): Promise<AdminUserDTO> {
+    const res = await apiClient.post<ApiWrapper<AdminUserDTO>>('/admin/users/create-admin', payload);
+    return res.data;
+  },
+
   async getUserById(userId: number): Promise<AdminUserDTO> {
     const res = await apiClient.get<ApiWrapper<AdminUserDTO>>(`/admin/users/${userId}`);
     return res.data;
@@ -129,6 +142,14 @@ export const adminService = {
         body: JSON.stringify({ status }),
       }
     );
+    return res.data;
+  },
+
+  async askAdminAi(message: string, history: AdminAiTurn[] = []): Promise<AdminAiAskResponse> {
+    const res = await apiClient.post<ApiWrapper<AdminAiAskResponse>>('/admin/chat/ask', {
+      message,
+      history,
+    });
     return res.data;
   },
 };

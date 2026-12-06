@@ -34,6 +34,7 @@ import { AdminInventoryTab } from '@/components/admin/AdminInventoryTab';
 import { AdminOrdersTab } from '@/components/admin/AdminOrdersTab';
 import { AdminSupportTab } from '@/components/admin/AdminSupportTab';
 import { AdminReportsTab, AdminUsersTab } from '@/components/admin/AdminUsersReportsTab';
+import { AdminAiAnalystPanel } from '@/components/admin/AdminAiAnalystPanel';
 import {
   AdminBusinessReportDTO,
   AdminProductDTO,
@@ -128,13 +129,20 @@ export const AdminDashboardPage: React.FC = () => {
   const [replyingTicketNum, setReplyingTicketNum] = useState<string | null>(null);
   const [supportNotice, setSupportNotice] = useState<string | null>(null);
 
-  // Users CRM Lookup / Modify
+  // Users CRM Lookup / Modify / Create Admin
+  const [usersList, setUsersList] = useState<AdminUserDTO[]>([]);
+  const [aiAnalystOpen, setAiAnalystOpen] = useState(false);
   const [lookupUserId, setLookupUserId] = useState('');
   const [viewedUser, setViewedUser] = useState<AdminUserDTO | null>(null);
   const [modUserId, setModUserId] = useState('');
   const [modUsername, setModUsername] = useState('');
   const [modEmail, setModEmail] = useState('');
   const [modRole, setModRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER');
+  const [newAdminUsername, setNewAdminUsername] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminFullName, setNewAdminFullName] = useState('');
+  const [newAdminMobile, setNewAdminMobile] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
 
   // Business Reports workspace
   const todayStr = new Date().toISOString().split('T')[0];
@@ -148,7 +156,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const loadExecutiveDashboard = async () => {
     try {
-      const [stats, overall, ts, cats, ords, prods, lowStock, tickets] = await Promise.all([
+      const [stats, overall, ts, cats, ords, prods, lowStock, tickets, users] = await Promise.all([
         adminService.getDashboardStats(),
         adminService.getOverallReport(),
         adminService.getTimeSeriesReport(activeChartPeriod).catch(() => null),
@@ -157,6 +165,9 @@ export const AdminDashboardPage: React.FC = () => {
         adminService.getProducts().catch(() => [] as AdminProductDTO[]),
         adminService.getLowStockProducts(5).catch(() => [] as AdminProductDTO[]),
         supportService.getAdminTickets().catch(() => [] as SupportTicketDTO[]),
+        Promise.resolve()
+          .then(() => adminService.listUsers())
+          .catch(() => [] as AdminUserDTO[]),
       ]);
       setDashStats({
         totalUsers: Number(stats.totalUsers ?? 0),
@@ -175,6 +186,7 @@ export const AdminDashboardPage: React.FC = () => {
       setAdminProducts(prods);
       setLowStockProducts(lowStock);
       setSupportTickets(tickets);
+      setUsersList(users);
       setTicketReplyDrafts((prev) => {
         const next = { ...prev };
         for (const t of tickets) {
@@ -477,6 +489,7 @@ export const AdminDashboardPage: React.FC = () => {
         role: modRole,
       });
       setSuccessMsg(`Updated user #${updated.id} (${updated.username} · ${updated.role}).`);
+      setUsersList((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
     } catch (err) {
       const apiErr = err as ApiError;
       const details = apiErr.fieldErrors ? Object.values(apiErr.fieldErrors).join(', ') : '';
@@ -484,6 +497,44 @@ export const AdminDashboardPage: React.FC = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCreateAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const created = await adminService.createAdmin({
+        username: newAdminUsername.trim(),
+        email: newAdminEmail.trim(),
+        fullName: newAdminFullName.trim(),
+        mobileNumber: newAdminMobile.trim() || undefined,
+        password: newAdminPassword,
+      });
+      setUsersList((prev) => [created, ...prev]);
+      setNewAdminUsername('');
+      setNewAdminEmail('');
+      setNewAdminFullName('');
+      setNewAdminMobile('');
+      setNewAdminPassword('');
+      setSuccessMsg(`Created ADMIN account #${created.id} (${created.username}).`);
+    } catch (err) {
+      const apiErr = err as ApiError;
+      const details = apiErr.fieldErrors ? Object.values(apiErr.fieldErrors).join(', ') : '';
+      setErrorMsg(details || apiErr.message || 'Failed to create admin account.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSelectUserRow = (user: AdminUserDTO) => {
+    setModUserId(String(user.id));
+    setModUsername(user.username);
+    setModEmail(user.email);
+    setModRole(user.role);
+    setLookupUserId(String(user.id));
+    setViewedUser(user);
   };
 
   const generateReportForScope = async (scope: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL') => {
@@ -834,6 +885,15 @@ export const AdminDashboardPage: React.FC = () => {
           </form>
 
           <div className="flex items-center gap-2 sm:gap-3 ml-auto flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setAiAnalystOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#881337] to-[#9f1239] text-amber-100 hover:brightness-110 text-xs font-bold shadow-sm transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>Ask Siya AI</span>
+            </button>
+
             <button
               type="button"
               onClick={handleExportReport}
@@ -1354,12 +1414,18 @@ export const AdminDashboardPage: React.FC = () => {
           {/* TAB 5: USERS WORKSPACE */}
           {activeTab === 'USERS' && (
             <AdminUsersTab
+              usersList={usersList}
               lookupUserId={lookupUserId}
               viewedUser={viewedUser}
               modUserId={modUserId}
               modUsername={modUsername}
               modEmail={modEmail}
               modRole={modRole}
+              newAdminUsername={newAdminUsername}
+              newAdminEmail={newAdminEmail}
+              newAdminFullName={newAdminFullName}
+              newAdminMobile={newAdminMobile}
+              newAdminPassword={newAdminPassword}
               submitting={submitting}
               successMsg={successMsg}
               errorMsg={errorMsg}
@@ -1371,6 +1437,13 @@ export const AdminDashboardPage: React.FC = () => {
               onChangeModRole={setModRole}
               onLoadUserForModify={handleLoadUserForModify}
               onModifyUser={handleModifyUser}
+              onChangeNewAdminUsername={setNewAdminUsername}
+              onChangeNewAdminEmail={setNewAdminEmail}
+              onChangeNewAdminFullName={setNewAdminFullName}
+              onChangeNewAdminMobile={setNewAdminMobile}
+              onChangeNewAdminPassword={setNewAdminPassword}
+              onCreateAdmin={handleCreateAdmin}
+              onSelectUserRow={handleSelectUserRow}
             />
           )}
 
@@ -1698,6 +1771,8 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         )}
       </AdminModal>
+
+      <AdminAiAnalystPanel isOpen={aiAnalystOpen} onClose={() => setAiAnalystOpen(false)} />
     </div>
   );
 };
