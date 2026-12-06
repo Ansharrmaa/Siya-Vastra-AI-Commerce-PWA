@@ -43,6 +43,9 @@ export interface AdminUserDTO {
   username: string;
   email: string;
   role: 'ADMIN' | 'CUSTOMER';
+  adminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN' | null;
+  adminPermissions?: string[];
+  active?: boolean;
   createdAt: string;
 }
 
@@ -50,6 +53,8 @@ export interface AdminModifyUserRequest {
   username: string;
   email: string;
   role: 'ADMIN' | 'CUSTOMER';
+  adminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN';
+  adminPermissions?: string[];
 }
 
 export interface AdminCategorySaleDTO {
@@ -95,6 +100,8 @@ export interface AdminCreateAdminRequest {
   fullName: string;
   mobileNumber?: string;
   password: string;
+  adminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN';
+  adminPermissions?: string[];
 }
 
 export interface AdminAiTurn {

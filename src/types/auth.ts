@@ -2,6 +2,8 @@ export interface User {
   id?: number | string;
   username: string;
   role: 'ADMIN' | 'CUSTOMER';
+  adminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN';
+  adminPermissions?: string[];
   email?: string;
   fullName?: string;
   mobileNumber?: string;

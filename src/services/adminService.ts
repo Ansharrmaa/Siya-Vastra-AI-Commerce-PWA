@@ -99,6 +99,14 @@ export const adminService = {
     return res.data;
   },
 
+  async updateUserStatus(userId: number, active: boolean): Promise<AdminUserDTO> {
+    const res = await apiClient.request<ApiWrapper<AdminUserDTO>>(`/admin/users/${userId}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ active }),
+    });
+    return res.data;
+  },
+
   async getDailyReport(date: string): Promise<AdminBusinessReportDTO> {
     const res = await apiClient.get<ApiWrapper<AdminBusinessReportDTO>>(
       `/admin/reports/daily?date=${encodeURIComponent(date)}`

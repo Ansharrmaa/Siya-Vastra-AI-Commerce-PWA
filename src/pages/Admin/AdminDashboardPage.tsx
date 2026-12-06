@@ -159,11 +159,15 @@ export const AdminDashboardPage: React.FC = () => {
   const [modUsername, setModUsername] = useState('');
   const [modEmail, setModEmail] = useState('');
   const [modRole, setModRole] = useState<'CUSTOMER' | 'ADMIN'>('CUSTOMER');
+  const [modAdminTier, setModAdminTier] = useState<'MAIN_ADMIN' | 'SUB_ADMIN'>('SUB_ADMIN');
+  const [modAdminPermissions, setModAdminPermissions] = useState<string[]>(['INVENTORY', 'ORDERS']);
   const [newAdminUsername, setNewAdminUsername] = useState('');
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminFullName, setNewAdminFullName] = useState('');
   const [newAdminMobile, setNewAdminMobile] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newAdminTier, setNewAdminTier] = useState<'MAIN_ADMIN' | 'SUB_ADMIN'>('SUB_ADMIN');
+  const [newAdminPermissions, setNewAdminPermissions] = useState<string[]>(['INVENTORY', 'ORDERS']);
 
   // Business Reports workspace
   const todayStr = new Date().toISOString().split('T')[0];
@@ -516,6 +520,8 @@ export const AdminDashboardPage: React.FC = () => {
         username: modUsername,
         email: modEmail,
         role: modRole,
+        adminTier: modRole === 'ADMIN' ? modAdminTier : undefined,
+        adminPermissions: modRole === 'ADMIN' && modAdminTier === 'SUB_ADMIN' ? modAdminPermissions : undefined,
       });
       setSuccessMsg(`Updated user #${updated.id} (${updated.username} · ${updated.role}).`);
       setUsersList((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -540,6 +546,8 @@ export const AdminDashboardPage: React.FC = () => {
         fullName: newAdminFullName.trim(),
         mobileNumber: newAdminMobile.trim() || undefined,
         password: newAdminPassword,
+        adminTier: newAdminTier,
+        adminPermissions: newAdminTier === 'SUB_ADMIN' ? newAdminPermissions : undefined,
       });
       setUsersList((prev) => [created, ...prev]);
       setNewAdminUsername('');
@@ -547,7 +555,7 @@ export const AdminDashboardPage: React.FC = () => {
       setNewAdminFullName('');
       setNewAdminMobile('');
       setNewAdminPassword('');
-      setSuccessMsg(`Created ADMIN account #${created.id} (${created.username}).`);
+      setSuccessMsg(`Created ${created.adminTier || 'ADMIN'} account #${created.id} (${created.username}).`);
     } catch (err) {
       const apiErr = err as ApiError;
       const details = apiErr.fieldErrors ? Object.values(apiErr.fieldErrors).join(', ') : '';
@@ -557,13 +565,32 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
-  const handleSelectUserRow = (user: AdminUserDTO) => {
-    setModUserId(String(user.id));
-    setModUsername(user.username);
-    setModEmail(user.email);
-    setModRole(user.role);
-    setLookupUserId(String(user.id));
-    setViewedUser(user);
+  const handleSelectUserRow = (selected: AdminUserDTO) => {
+    setModUserId(String(selected.id));
+    setModUsername(selected.username);
+    setModEmail(selected.email);
+    setModRole(selected.role);
+    setModAdminTier(selected.adminTier === 'MAIN_ADMIN' ? 'MAIN_ADMIN' : 'SUB_ADMIN');
+    setModAdminPermissions(selected.adminPermissions || ['INVENTORY', 'ORDERS']);
+    setLookupUserId(String(selected.id));
+    setViewedUser(selected);
+  };
+
+  const handleToggleUserStatus = async (targetUser: AdminUserDTO) => {
+    setSuccessMsg(null);
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const updated = await adminService.updateUserStatus(targetUser.id, targetUser.active === false);
+      setUsersList((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      setSuccessMsg(
+        `Account #${updated.id} (${updated.username}) is now ${updated.active === false ? 'Suspended' : 'Active'}.`
+      );
+    } catch (err) {
+      setErrorMsg((err as ApiError).message || 'Failed to update account status.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const generateReportForScope = async (scope: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL') => {
@@ -713,7 +740,12 @@ export const AdminDashboardPage: React.FC = () => {
     );
   }
 
-  const navTabs: {
+  const hasPermission = (perm: string) => {
+    if (!user || user.adminTier !== 'SUB_ADMIN') return true;
+    return (user.adminPermissions || ['OVERVIEW']).includes(perm);
+  };
+
+  const allNavTabs: {
     id: AdminWorkspaceTab;
     label: string;
     icon: React.ReactNode;
@@ -738,6 +770,8 @@ export const AdminDashboardPage: React.FC = () => {
     { id: 'REPORTS', label: 'Business Reports', icon: <CalendarRange className="w-4 h-4" /> },
     { id: 'AUDIT_LOGS', label: 'Security Audit', icon: <ShieldAlert className="w-4 h-4" /> },
   ];
+
+  const navTabs = allNavTabs.filter((t) => hasPermission(t.id));
 
   const loadAuditLogs = async () => {
     setAuditLogsLoading(true);
@@ -930,14 +964,16 @@ export const AdminDashboardPage: React.FC = () => {
           </form>
 
           <div className="flex items-center gap-2 sm:gap-3 ml-auto flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => setAiAnalystOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#881337] to-[#9f1239] text-amber-100 hover:brightness-110 text-xs font-bold shadow-sm transition-all cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Ask Siya AI</span>
-            </button>
+            {hasPermission('ASK_AI') && (
+              <button
+                type="button"
+                onClick={() => setAiAnalystOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#881337] to-[#9f1239] text-amber-100 hover:brightness-110 text-xs font-bold shadow-sm transition-all cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>Ask Siya AI</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -1559,6 +1595,10 @@ export const AdminDashboardPage: React.FC = () => {
               onChangeModUsername={setModUsername}
               onChangeModEmail={setModEmail}
               onChangeModRole={setModRole}
+              modAdminTier={modAdminTier}
+              modAdminPermissions={modAdminPermissions}
+              onChangeModAdminTier={setModAdminTier}
+              onChangeModAdminPermissions={setModAdminPermissions}
               onLoadUserForModify={handleLoadUserForModify}
               onModifyUser={handleModifyUser}
               onChangeNewAdminUsername={setNewAdminUsername}
@@ -1566,8 +1606,13 @@ export const AdminDashboardPage: React.FC = () => {
               onChangeNewAdminFullName={setNewAdminFullName}
               onChangeNewAdminMobile={setNewAdminMobile}
               onChangeNewAdminPassword={setNewAdminPassword}
+              newAdminTier={newAdminTier}
+              newAdminPermissions={newAdminPermissions}
+              onChangeNewAdminTier={setNewAdminTier}
+              onChangeNewAdminPermissions={setNewAdminPermissions}
               onCreateAdmin={handleCreateAdmin}
               onSelectUserRow={handleSelectUserRow}
+              onToggleUserStatus={handleToggleUserStatus}
             />
           )}
 
@@ -1906,11 +1951,13 @@ export const AdminDashboardPage: React.FC = () => {
         )}
       </AdminModal>
 
-      <AdminAiAnalystPanel
-        isOpen={aiAnalystOpen}
-        onOpen={() => setAiAnalystOpen(true)}
-        onClose={() => setAiAnalystOpen(false)}
-      />
+      {hasPermission('ASK_AI') && (
+        <AdminAiAnalystPanel
+          isOpen={aiAnalystOpen}
+          onOpen={() => setAiAnalystOpen(true)}
+          onClose={() => setAiAnalystOpen(false)}
+        />
+      )}
     </div>
   );
 };

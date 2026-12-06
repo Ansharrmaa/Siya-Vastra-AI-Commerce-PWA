@@ -17,9 +17,9 @@ describe('Admin AI Analyst & Create New Admin UI', () => {
     vi.clearAllMocks();
   });
 
-  it('queries Admin BI Analyst and displays live DB metric badges and reply', async () => {
+  it('queries Admin BI Analyst, formats markdown cleanly without raw **, and toggles 1/4 maximize', async () => {
     vi.mocked(adminService.askAdminAi).mockResolvedValueOnce({
-      reply: 'Total 14-day revenue is ₹48,500 with 2 low-stock SKUs.',
+      reply: '**Siya Vastra Analytics Summary:**\n* **Revenue:** ₹48,500 across 2 low-stock SKUs.',
       mode: 'gemini-3.5-flash-lite',
       metrics: {
         revenue: 48500,
@@ -37,6 +37,10 @@ describe('Admin AI Analyst & Create New Admin UI', () => {
 
     render(<AdminAiAnalystPanel isOpen={true} onOpen={vi.fn()} onClose={vi.fn()} />);
 
+    const maxBtn = screen.getByRole('button', { name: /Maximize AI popup to quarter page/i });
+    fireEvent.click(maxBtn);
+    expect(screen.getByRole('button', { name: /Restore AI popup size/i })).toBeInTheDocument();
+
     const input = screen.getByPlaceholderText(/Ask about revenue/i);
     fireEvent.change(input, { target: { value: 'How is revenue doing?' } });
     fireEvent.click(screen.getByRole('button', { name: /Send Admin AI Query/i }));
@@ -45,7 +49,8 @@ describe('Admin AI Analyst & Create New Admin UI', () => {
       expect(adminService.askAdminAi).toHaveBeenCalledWith('How is revenue doing?', []);
     });
 
-    expect(await screen.findByText(/Total 14-day revenue is ₹48,500/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Siya Vastra Analytics Summary:/i)).toBeInTheDocument();
+    expect(screen.queryByText(/\*\*/)).not.toBeInTheDocument();
     expect(screen.getByText(/OOS: 1 \| Low: 2/i)).toBeInTheDocument();
     expect(screen.getByText(/Open Tickets: 3/i)).toBeInTheDocument();
     expect(screen.getByText(/Users: 24 \(2 admins\)/i)).toBeInTheDocument();

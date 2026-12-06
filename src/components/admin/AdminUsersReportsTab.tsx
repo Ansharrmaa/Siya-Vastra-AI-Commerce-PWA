@@ -1,6 +1,24 @@
 import React from 'react';
-import { CalendarClock, CalendarDays, CalendarRange, Download, ShieldPlus, TrendingUp, UserCog, Users, UserSearch } from 'lucide-react';
+import { CalendarClock, CalendarDays, CalendarRange, Crown, Download, ShieldCheck, ShieldPlus, TrendingUp, UserCog, Users, UserSearch } from 'lucide-react';
 import { AdminBusinessReportDTO, AdminCohortAnalyticsDTO, AdminUserDTO } from '@/types/admin';
+
+export const ADMIN_PERMISSION_OPTIONS = [
+  { key: 'INVENTORY', label: 'Inventory & Catalog' },
+  { key: 'ORDERS', label: 'Orders & Dispatch' },
+  { key: 'PROMOTIONS', label: 'Coupons & Promos' },
+  { key: 'SUPPORT', label: 'Customer Support' },
+  { key: 'REPORTS', label: 'Reports & Cohorts' },
+  { key: 'ASK_AI', label: 'Siya Admin AI' },
+  { key: 'USERS', label: 'User & Admin Access' },
+  { key: 'AUDIT_LOGS', label: 'Security Audit' },
+] as const;
+
+export const SUB_ADMIN_PRESETS: Record<string, string[]> = {
+  'Catalog Manager': ['INVENTORY', 'REPORTS'],
+  'Orders & Logistics': ['ORDERS', 'SUPPORT'],
+  'Support Agent': ['SUPPORT', 'ORDERS'],
+  'Marketing & Promos': ['PROMOTIONS', 'REPORTS', 'ASK_AI'],
+};
 
 interface AdminUsersTabProps {
   usersList: AdminUserDTO[];
@@ -10,11 +28,15 @@ interface AdminUsersTabProps {
   modUsername: string;
   modEmail: string;
   modRole: 'CUSTOMER' | 'ADMIN';
+  modAdminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN';
+  modAdminPermissions?: string[];
   newAdminUsername: string;
   newAdminEmail: string;
   newAdminFullName: string;
   newAdminMobile: string;
   newAdminPassword: string;
+  newAdminTier?: 'MAIN_ADMIN' | 'SUB_ADMIN';
+  newAdminPermissions?: string[];
   submitting: boolean;
   successMsg: string | null;
   errorMsg: string | null;
@@ -24,6 +46,8 @@ interface AdminUsersTabProps {
   onChangeModUsername: (v: string) => void;
   onChangeModEmail: (v: string) => void;
   onChangeModRole: (r: 'CUSTOMER' | 'ADMIN') => void;
+  onChangeModAdminTier?: (t: 'MAIN_ADMIN' | 'SUB_ADMIN') => void;
+  onChangeModAdminPermissions?: (perms: string[]) => void;
   onLoadUserForModify: () => void;
   onModifyUser: (e: React.FormEvent) => void;
   onChangeNewAdminUsername: (v: string) => void;
@@ -31,8 +55,11 @@ interface AdminUsersTabProps {
   onChangeNewAdminFullName: (v: string) => void;
   onChangeNewAdminMobile: (v: string) => void;
   onChangeNewAdminPassword: (v: string) => void;
+  onChangeNewAdminTier?: (t: 'MAIN_ADMIN' | 'SUB_ADMIN') => void;
+  onChangeNewAdminPermissions?: (perms: string[]) => void;
   onCreateAdmin: (e: React.FormEvent) => void;
   onSelectUserRow: (user: AdminUserDTO) => void;
+  onToggleUserStatus?: (user: AdminUserDTO) => void;
 }
 
 export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
@@ -43,11 +70,15 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   modUsername,
   modEmail,
   modRole,
+  modAdminTier = 'SUB_ADMIN',
+  modAdminPermissions = [],
   newAdminUsername,
   newAdminEmail,
   newAdminFullName,
   newAdminMobile,
   newAdminPassword,
+  newAdminTier = 'SUB_ADMIN',
+  newAdminPermissions = ['INVENTORY', 'ORDERS'],
   submitting,
   successMsg,
   errorMsg,
@@ -57,6 +88,8 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onChangeModUsername,
   onChangeModEmail,
   onChangeModRole,
+  onChangeModAdminTier,
+  onChangeModAdminPermissions,
   onLoadUserForModify,
   onModifyUser,
   onChangeNewAdminUsername,
@@ -64,9 +97,18 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
   onChangeNewAdminFullName,
   onChangeNewAdminMobile,
   onChangeNewAdminPassword,
+  onChangeNewAdminTier,
+  onChangeNewAdminPermissions,
   onCreateAdmin,
   onSelectUserRow,
-}) => (
+  onToggleUserStatus,
+}) => {
+  const togglePerm = (list: string[], key: string, setter?: (next: string[]) => void) => {
+    if (!setter) return;
+    setter(list.includes(key) ? list.filter((p) => p !== key) : [...list, key]);
+  };
+
+  return (
   <div className="space-y-5">
     {successMsg && (
       <div className="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-900">
@@ -193,6 +235,35 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             <option value="ADMIN">ADMIN</option>
           </select>
 
+          {modRole === 'ADMIN' && onChangeModAdminTier && (
+            <div className="space-y-2 rounded-2xl bg-rose-50/50 border border-rose-100 p-3">
+              <label className="block text-[11px] font-bold text-[#881337]">Admin Tier &amp; Permissions</label>
+              <select
+                value={modAdminTier}
+                onChange={(e) => onChangeModAdminTier(e.target.value as 'MAIN_ADMIN' | 'SUB_ADMIN')}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white"
+              >
+                <option value="SUB_ADMIN">SUB_ADMIN (Scoped Access)</option>
+                <option value="MAIN_ADMIN">MAIN_ADMIN (Full Root Access)</option>
+              </select>
+              {modAdminTier === 'SUB_ADMIN' && onChangeModAdminPermissions && (
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  {ADMIN_PERMISSION_OPTIONS.map((opt) => (
+                    <label key={opt.key} className="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={modAdminPermissions.includes(opt.key)}
+                        onChange={() => togglePerm(modAdminPermissions, opt.key, onChangeModAdminPermissions)}
+                        className="accent-[#881337]"
+                      />
+                      <span>{opt.label}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={submitting || !modUserId}
@@ -265,6 +336,53 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
             />
           </div>
 
+          {onChangeNewAdminTier && (
+            <div className="space-y-2.5 rounded-2xl bg-rose-50/50 border border-rose-100 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#881337]">Role Hierarchy</span>
+                <select
+                  value={newAdminTier}
+                  onChange={(e) => onChangeNewAdminTier(e.target.value as 'MAIN_ADMIN' | 'SUB_ADMIN')}
+                  aria-label="New Admin Tier"
+                  className="px-2.5 py-1.5 rounded-lg border border-rose-200 text-xs font-semibold bg-white"
+                >
+                  <option value="SUB_ADMIN">Sub-Admin (Custom Access)</option>
+                  <option value="MAIN_ADMIN">Main Admin (Full Access)</option>
+                </select>
+              </div>
+
+              {newAdminTier === 'SUB_ADMIN' && onChangeNewAdminPermissions && (
+                <>
+                  <div className="flex flex-wrap gap-1">
+                    {Object.entries(SUB_ADMIN_PRESETS).map(([presetName, presetPerms]) => (
+                      <button
+                        key={presetName}
+                        type="button"
+                        onClick={() => onChangeNewAdminPermissions(presetPerms)}
+                        className="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-[10px] font-bold text-[#881337] hover:bg-rose-100 cursor-pointer"
+                      >
+                        {presetName}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {ADMIN_PERMISSION_OPTIONS.map((opt) => (
+                      <label key={opt.key} className="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newAdminPermissions.includes(opt.key)}
+                          onChange={() => togglePerm(newAdminPermissions, opt.key, onChangeNewAdminPermissions)}
+                          className="accent-[#881337]"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={submitting || !newAdminUsername || !newAdminEmail || !newAdminFullName || newAdminPassword.length < 8}
@@ -292,40 +410,85 @@ export const AdminUsersTab: React.FC<AdminUsersTabProps> = ({
           </span>
         </div>
 
-        <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white">
+        <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 rounded-2xl border border-slate-200/70 bg-white">
           {usersList.length === 0 ? (
             <p className="p-4 text-xs text-slate-500 text-center">No user accounts loaded yet.</p>
           ) : (
-            usersList.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                onClick={() => onSelectUserRow(u)}
-                className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-rose-50/50 transition-colors cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-900 truncate">
-                    #{u.id} {u.username}
-                  </p>
-                  <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
-                </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 ${
-                    u.role === 'ADMIN'
-                      ? 'bg-[#881337] text-amber-200'
-                      : 'bg-slate-100 text-slate-700'
-                  }`}
+            usersList.map((u) => {
+              const isRoot = u.email?.toLowerCase() === 'ansh@siyavastra.com';
+              const tierLabel =
+                u.role === 'ADMIN'
+                  ? u.adminTier === 'SUB_ADMIN'
+                    ? 'SUB ADMIN'
+                    : 'MAIN ADMIN'
+                  : 'CUSTOMER';
+              return (
+                <div
+                  key={u.id}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-rose-50/40 transition-colors"
                 >
-                  {u.role}
-                </span>
-              </button>
-            ))
+                  <button
+                    type="button"
+                    onClick={() => onSelectUserRow(u)}
+                    className="min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <p className="text-xs font-bold text-slate-900 truncate flex items-center gap-1.5">
+                      <span>#{u.id} {u.username}</span>
+                      {u.active === false && (
+                        <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] uppercase">
+                          Suspended
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11px] text-slate-500 truncate">{u.email}</p>
+                    {u.role === 'ADMIN' && u.adminTier === 'SUB_ADMIN' && u.adminPermissions && (
+                      <p className="text-[10px] text-[#881337] truncate mt-0.5">
+                        Access: {u.adminPermissions.filter((p) => p !== 'OVERVIEW').join(', ') || 'Overview only'}
+                      </p>
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                        tierLabel === 'MAIN ADMIN'
+                          ? 'bg-[#881337] text-amber-200'
+                          : tierLabel === 'SUB ADMIN'
+                          ? 'bg-rose-100 text-[#881337]'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {tierLabel === 'MAIN ADMIN' && <Crown className="w-2.5 h-2.5" />}
+                      {tierLabel === 'SUB ADMIN' && <ShieldCheck className="w-2.5 h-2.5" />}
+                      <span>{tierLabel}</span>
+                    </span>
+
+                    {onToggleUserStatus && !isRoot && (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => onToggleUserStatus(u)}
+                        title={u.active === false ? 'Reactivate account' : 'Suspend account'}
+                        className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                          u.active === false
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                            : 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100'
+                        }`}
+                      >
+                        {u.active === false ? 'Activate' : 'Suspend'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           )}
         </div>
       </section>
     </div>
   </div>
-);
+  );
+};
 
 interface AdminReportsTabProps {
   reportScope: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL';
