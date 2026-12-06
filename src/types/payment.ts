@@ -98,6 +98,10 @@ export interface OrderDTO {
   shippedAt?: string;
   deliveredAt?: string;
   cancelledAt?: string;
+  courierName?: string;
+  trackingNumber?: string;
+  refundStatus?: string;
+  refundReason?: string;
   subtotal: number;
   shippingFee: number;
   couponCode?: string;

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshCw, Search, Truck, X } from 'lucide-react';
+import { PackageCheck, Printer, RefreshCw, RotateCcw, Search, Truck, X } from 'lucide-react';
 import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
 interface AdminOrdersTabProps {
@@ -10,6 +10,8 @@ interface AdminOrdersTabProps {
   onDismissNotice: () => void;
   onRefreshOrders: () => void;
   onUpdateFulfillment: (orderNumber: string, status: FulfillmentStatus) => void;
+  onUpdateTracking?: (orderNumber: string, courierName: string, trackingNumber: string) => Promise<void>;
+  onProcessRefund?: (orderNumber: string, refundStatus: string, refundReason: string) => Promise<void>;
 }
 
 const formatCurrency = (val: number | string | undefined) =>
@@ -25,10 +27,53 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
   onDismissNotice,
   onRefreshOrders,
   onUpdateFulfillment,
+  onUpdateTracking,
+  onProcessRefund,
 }) => {
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<'ALL' | FulfillmentStatus>('ALL');
   const [page, setPage] = useState(1);
+  const [trackingDrafts, setTrackingDrafts] = useState<Record<string, { courier: string; awb: string }>>({});
+  const [refundOrder, setRefundOrder] = useState<OrderDTO | null>(null);
+  const [refundStatusInput, setRefundStatusInput] = useState('REFUNDED');
+  const [refundReasonInput, setRefundReasonInput] = useState('');
+
+  const printGstInvoice = (ord: OrderDTO) => {
+    const win = window.open('', '_blank', 'width=820,height=900');
+    if (!win) return;
+    const rowsHtml = (ord.items || [])
+      .map(
+        (it) =>
+          `<tr><td style="padding:8px;border-bottom:1px solid #eee">${it.productName}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${it.quantity}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">₹${Number(it.unitPrice).toLocaleString('en-IN')}</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">₹${Number(it.itemTotal).toLocaleString('en-IN')}</td></tr>`
+      )
+      .join('');
+    win.document.write(`
+      <html><head><title>GST Tax Invoice - ${ord.orderNumber}</title></head>
+      <body style="font-family:Georgia,serif;padding:32px;color:#1e293b;max-width:760px;margin:auto">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid #881337;padding-bottom:16px">
+          <div><h1 style="margin:0;color:#881337">SIYA VASTRA</h1><p style="margin:4px 0;font-size:12px">Haute Couture Maison · GSTIN: 09AABCS1429B1Z5</p></div>
+          <div style="text-align:right"><h2 style="margin:0;font-size:16px">TAX INVOICE</h2><p style="margin:4px 0;font-size:12px">Order #${ord.orderNumber}<br/>Date: ${new Date(ord.createdAt).toLocaleDateString('en-IN')}</p></div>
+        </div>
+        <div style="margin:18px 0;font-size:13px">
+          <strong>Bill / Ship To:</strong> ${ord.shippingName} (${ord.shippingPhone})<br/>
+          ${ord.addressLine1}${ord.addressLine2 ? ', ' + ord.addressLine2 : ''}, ${ord.city}, ${ord.state} - ${ord.postalCode}
+          ${ord.trackingNumber ? `<br/><strong>Dispatch:</strong> ${ord.courierName || 'Courier'} · AWB ${ord.trackingNumber}` : ''}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:12px">
+          <thead><tr style="background:#fff1f2;color:#881337"><th style="padding:8px;text-align:left">Creation</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Rate</th><th style="padding:8px;text-align:right">Total (incl. GST)</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div style="margin-top:16px;text-align:right;font-size:13px">
+          <div>Subtotal: ₹${Number(ord.subtotal).toLocaleString('en-IN')}</div>
+          <div>Shipping: ₹${Number(ord.shippingFee).toLocaleString('en-IN')}</div>
+          ${ord.discountAmount ? `<div>Discount (${ord.couponCode || 'PROMO'}): -₹${Number(ord.discountAmount).toLocaleString('en-IN')}</div>` : ''}
+          <div style="font-size:16px;font-weight:bold;color:#881337;margin-top:6px">Grand Total: ₹${Number(ord.totalAmount).toLocaleString('en-IN')}</div>
+        </div>
+        <script>window.print();</script>
+      </body></html>
+    `);
+    win.document.close();
+  };
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -225,12 +270,135 @@ export const AdminOrdersTab: React.FC<AdminOrdersTabProps> = ({
                           })}
                         </div>
                       )}
+
+                      <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => printGstInvoice(ord)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white text-[10px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                        >
+                          <Printer className="w-3 h-3 text-[#881337]" />
+                          <span>GST Invoice</span>
+                        </button>
+
+                        {onProcessRefund && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRefundOrder(ord);
+                              setRefundStatusInput(ord.refundStatus || 'REFUNDED');
+                              setRefundReasonInput(ord.refundReason || '');
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-amber-200 bg-amber-50 text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>{ord.refundStatus ? `Refund: ${ord.refundStatus}` : 'Return / Refund'}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {onUpdateTracking && (
+                        <div className="mt-2 flex flex-wrap items-center justify-end gap-1">
+                          <input
+                            type="text"
+                            placeholder="Courier"
+                            value={trackingDrafts[ord.orderNumber]?.courier ?? ord.courierName ?? ''}
+                            onChange={(e) =>
+                              setTrackingDrafts((prev) => ({
+                                ...prev,
+                                [ord.orderNumber]: {
+                                  courier: e.target.value,
+                                  awb: prev[ord.orderNumber]?.awb ?? ord.trackingNumber ?? '',
+                                },
+                              }))
+                            }
+                            className="w-20 px-2 py-1 rounded-lg border border-slate-200 text-[10px] bg-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="AWB #"
+                            value={trackingDrafts[ord.orderNumber]?.awb ?? ord.trackingNumber ?? ''}
+                            onChange={(e) =>
+                              setTrackingDrafts((prev) => ({
+                                ...prev,
+                                [ord.orderNumber]: {
+                                  courier: prev[ord.orderNumber]?.courier ?? ord.courierName ?? '',
+                                  awb: e.target.value,
+                                },
+                              }))
+                            }
+                            className="w-24 px-2 py-1 rounded-lg border border-slate-200 text-[10px] font-mono bg-white"
+                          />
+                          <button
+                            type="button"
+                            disabled={updatingOrderNum === ord.orderNumber}
+                            onClick={() => {
+                              const d = trackingDrafts[ord.orderNumber];
+                              void onUpdateTracking(
+                                ord.orderNumber,
+                                d?.courier ?? ord.courierName ?? 'BlueDart',
+                                d?.awb ?? ord.trackingNumber ?? ''
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-[10px] font-bold text-[#881337] hover:bg-rose-100 cursor-pointer"
+                          >
+                            <PackageCheck className="w-3 h-3" />
+                            <span>Dispatch</span>
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {refundOrder && onProcessRefund && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 space-y-4 shadow-2xl border border-rose-100">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-serif font-bold text-slate-900">
+                Process Return / Refund · #{refundOrder.orderNumber}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRefundOrder(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <select
+              value={refundStatusInput}
+              onChange={(e) => setRefundStatusInput(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            >
+              <option value="REQUESTED">REQUESTED</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="REFUNDED">REFUNDED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
+            <input
+              type="text"
+              value={refundReasonInput}
+              onChange={(e) => setRefundReasonInput(e.target.value)}
+              placeholder="Reason (e.g. Size exchange / Damaged seal)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                await onProcessRefund(refundOrder.orderNumber, refundStatusInput, refundReasonInput);
+                setRefundOrder(null);
+              }}
+              className="w-full btn-maroon-solid py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Save Refund Decision
+            </button>
+          </div>
         </div>
       )}
 

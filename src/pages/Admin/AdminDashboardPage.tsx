@@ -16,9 +16,11 @@ import {
   PlusCircle,
   RefreshCw,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Store,
+  Tag,
   Trash2,
   Truck,
   Users,
@@ -35,16 +37,31 @@ import { AdminOrdersTab } from '@/components/admin/AdminOrdersTab';
 import { AdminSupportTab } from '@/components/admin/AdminSupportTab';
 import { AdminReportsTab, AdminUsersTab } from '@/components/admin/AdminUsersReportsTab';
 import { AdminAiAnalystPanel } from '@/components/admin/AdminAiAnalystPanel';
+import { AdminPromotionsTab } from '@/components/admin/AdminPromotionsTab';
+import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import {
+  AdminAuditLogDTO,
   AdminBusinessReportDTO,
+  AdminCohortAnalyticsDTO,
+  AdminCouponDTO,
+  AdminCreateCouponRequest,
   AdminProductDTO,
   AdminTimeSeriesReportDTO,
   AdminUserDTO,
+  BulkProductUpdateItem,
 } from '@/types/admin';
 import { ApiError } from '@/types/auth';
 import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
-export type AdminWorkspaceTab = 'OVERVIEW' | 'INVENTORY' | 'ORDERS' | 'SUPPORT' | 'USERS' | 'REPORTS';
+export type AdminWorkspaceTab =
+  | 'OVERVIEW'
+  | 'INVENTORY'
+  | 'ORDERS'
+  | 'PROMOTIONS'
+  | 'SUPPORT'
+  | 'USERS'
+  | 'REPORTS'
+  | 'AUDIT_LOGS';
 type ModalType = 'ADD_PRODUCT' | 'EDIT_PRODUCT' | 'DELETE_PRODUCT' | null;
 
 const formatCurrency = (val: number | string | undefined) => {
@@ -132,6 +149,10 @@ export const AdminDashboardPage: React.FC = () => {
   // Users CRM Lookup / Modify / Create Admin
   const [usersList, setUsersList] = useState<AdminUserDTO[]>([]);
   const [aiAnalystOpen, setAiAnalystOpen] = useState(false);
+  const [coupons, setCoupons] = useState<AdminCouponDTO[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogDTO[]>([]);
+  const [auditLogsLoading, setAuditLogsLoading] = useState(false);
+  const [cohortAnalytics, setCohortAnalytics] = useState<AdminCohortAnalyticsDTO | null>(null);
   const [lookupUserId, setLookupUserId] = useState('');
   const [viewedUser, setViewedUser] = useState<AdminUserDTO | null>(null);
   const [modUserId, setModUserId] = useState('');
@@ -187,6 +208,14 @@ export const AdminDashboardPage: React.FC = () => {
       setLowStockProducts(lowStock);
       setSupportTickets(tickets);
       setUsersList(users);
+      Promise.resolve()
+        .then(() => adminService.getCoupons())
+        .then((c) => setCoupons(c || []))
+        .catch(() => {});
+      Promise.resolve()
+        .then(() => adminService.getCohortAnalytics())
+        .then((coh) => setCohortAnalytics(coh || null))
+        .catch(() => {});
       setTicketReplyDrafts((prev) => {
         const next = { ...prev };
         for (const t of tickets) {
@@ -697,12 +726,8 @@ export const AdminDashboardPage: React.FC = () => {
       icon: <Boxes className="w-4 h-4" />,
       badge: lowStockProducts.length || undefined,
     },
-    {
-      id: 'ORDERS',
-      label: 'Order Fulfillment',
-      icon: <Truck className="w-4 h-4" />,
-      badge: adminOrders.length || undefined,
-    },
+    { id: 'ORDERS', label: 'Order Fulfillment', icon: <Truck className="w-4 h-4" />, badge: adminOrders.length || undefined },
+    { id: 'PROMOTIONS', label: 'Promotions & Coupons', icon: <Tag className="w-4 h-4" />, badge: coupons.length || undefined },
     {
       id: 'SUPPORT',
       label: 'Customer Support',
@@ -711,7 +736,20 @@ export const AdminDashboardPage: React.FC = () => {
     },
     { id: 'USERS', label: 'User Accounts', icon: <Users className="w-4 h-4" /> },
     { id: 'REPORTS', label: 'Business Reports', icon: <CalendarRange className="w-4 h-4" /> },
+    { id: 'AUDIT_LOGS', label: 'Security Audit', icon: <ShieldAlert className="w-4 h-4" /> },
   ];
+
+  const loadAuditLogs = async () => {
+    setAuditLogsLoading(true);
+    try {
+      const list = await adminService.getAuditLogs(50);
+      setAuditLogs(list);
+    } catch {
+      // ignore
+    } finally {
+      setAuditLogsLoading(false);
+    }
+  };
 
   const selectTab = (tab: AdminWorkspaceTab) => {
     setActiveTab(tab);
@@ -720,7 +758,14 @@ export const AdminDashboardPage: React.FC = () => {
     setErrorMsg(null);
     if (tab === 'ORDERS') loadAdminOrders();
     if (tab === 'SUPPORT') loadSupportTickets();
-    if (tab === 'REPORTS') generateReportForScope(reportScope);
+    if (tab === 'REPORTS') {
+      generateReportForScope(reportScope);
+      Promise.resolve().then(() => adminService.getCohortAnalytics()).then(setCohortAnalytics).catch(() => {});
+    }
+    if (tab === 'PROMOTIONS') {
+      Promise.resolve().then(() => adminService.getCoupons()).then(setCoupons).catch(() => {});
+    }
+    if (tab === 'AUDIT_LOGS') loadAuditLogs();
   };
 
   return (
@@ -1375,6 +1420,30 @@ export const AdminDashboardPage: React.FC = () => {
                 openModal('DELETE_PRODUCT');
               }}
               onAdjustStock={handleAdjustStock}
+              onBulkUpdateProducts={async (items: BulkProductUpdateItem[]) => {
+                const updated = await adminService.bulkUpdateProducts(items);
+                setAdminProducts((prev) =>
+                  prev.map((p) => updated.find((u) => u.id === p.id) || p)
+                );
+                setInlineNotice(`Bulk updated ${updated.length} product(s).`);
+              }}
+              onExportCsv={async () => {
+                const csv = await adminService.exportProductsCsv();
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `siya-vastra-catalog-${todayStr}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              onImportCsv={async (csv: string) => {
+                const summary = await adminService.importProductsCsv(csv);
+                await loadExecutiveDashboard();
+                setInlineNotice(
+                  `CSV Import: ${summary.createdCount} created, ${summary.updatedCount} updated.`
+                );
+              }}
             />
           )}
 
@@ -1388,6 +1457,61 @@ export const AdminDashboardPage: React.FC = () => {
               onDismissNotice={() => setInlineNotice(null)}
               onRefreshOrders={loadAdminOrders}
               onUpdateFulfillment={handleUpdateFulfillment}
+              onUpdateTracking={async (orderNumber, courierName, trackingNumber) => {
+                setUpdatingOrderNum(orderNumber);
+                try {
+                  const updated = await adminService.updateOrderTracking(orderNumber, courierName, trackingNumber);
+                  setAdminOrders((prev) => prev.map((o) => (o.orderNumber === orderNumber ? updated : o)));
+                  setInlineNotice(`Tracking attached for #${orderNumber} (${courierName} · ${trackingNumber}).`);
+                } finally {
+                  setUpdatingOrderNum(null);
+                }
+              }}
+              onProcessRefund={async (orderNumber, refundStatus, refundReason) => {
+                setUpdatingOrderNum(orderNumber);
+                try {
+                  const updated = await adminService.processOrderRefund(orderNumber, refundStatus, refundReason);
+                  setAdminOrders((prev) => prev.map((o) => (o.orderNumber === orderNumber ? updated : o)));
+                  setInlineNotice(`Refund status for #${orderNumber} set to ${refundStatus}.`);
+                } finally {
+                  setUpdatingOrderNum(null);
+                }
+              }}
+            />
+          )}
+
+          {/* TAB 3B: PROMOTIONS & COUPONS WORKSPACE */}
+          {activeTab === 'PROMOTIONS' && (
+            <AdminPromotionsTab
+              coupons={coupons}
+              submitting={submitting}
+              onCreateCoupon={async (payload: AdminCreateCouponRequest) => {
+                setSubmitting(true);
+                try {
+                  const created = await adminService.createCoupon(payload);
+                  setCoupons((prev) => [created, ...prev]);
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              onToggleCoupon={async (id: number) => {
+                setSubmitting(true);
+                try {
+                  const updated = await adminService.toggleCoupon(id);
+                  setCoupons((prev) => prev.map((c) => (c.id === id ? updated : c)));
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
+              onDeleteCoupon={async (id: number) => {
+                setSubmitting(true);
+                try {
+                  await adminService.deleteCoupon(id);
+                  setCoupons((prev) => prev.filter((c) => c.id !== id));
+                } finally {
+                  setSubmitting(false);
+                }
+              }}
             />
           )}
 
@@ -1455,6 +1579,7 @@ export const AdminDashboardPage: React.FC = () => {
               reportMonth={reportMonth}
               reportYear={reportYear}
               reportData={reportData}
+              cohortAnalytics={cohortAnalytics}
               submitting={submitting}
               onChangeScope={setReportScope}
               onChangeDate={setReportDate}
@@ -1462,6 +1587,15 @@ export const AdminDashboardPage: React.FC = () => {
               onChangeYear={setReportYear}
               onGenerateReport={generateReportForScope}
               onExportReport={handleExportReport}
+            />
+          )}
+
+          {/* TAB 7: SECURITY AUDIT LOGS WORKSPACE */}
+          {activeTab === 'AUDIT_LOGS' && (
+            <AdminAuditLogsTab
+              logs={auditLogs}
+              loading={auditLogsLoading}
+              onRefresh={loadAuditLogs}
             />
           )}
         </main>

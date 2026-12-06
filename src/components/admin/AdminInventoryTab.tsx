@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Images, Minus, Pencil, Plus, PlusCircle, Search, Trash2, X } from 'lucide-react';
-import { AdminProductDTO } from '@/types/admin';
+import { Download, Images, Minus, Pencil, Plus, PlusCircle, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { AdminProductDTO, BulkProductUpdateItem } from '@/types/admin';
 import { CategoryDTO } from '@/services/productService';
 
 type AudienceFilter = 'ALL' | 'WOMEN' | 'MEN' | 'UNISEX';
@@ -14,6 +14,9 @@ interface AdminInventoryTabProps {
   onEditProduct: (prod: AdminProductDTO) => void;
   onDeleteProductPrompt: (prodId: number) => void;
   onAdjustStock: (prod: AdminProductDTO, delta: number) => Promise<void>;
+  onBulkUpdateProducts?: (items: BulkProductUpdateItem[]) => Promise<void>;
+  onExportCsv?: () => Promise<void>;
+  onImportCsv?: (csv: string) => Promise<void>;
 }
 
 const formatCurrency = (val: number | string | undefined) =>
@@ -27,11 +30,17 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
   onEditProduct,
   onDeleteProductPrompt,
   onAdjustStock,
+  onBulkUpdateProducts,
+  onExportCsv,
+  onImportCsv,
 }) => {
   const [search, setSearch] = useState('');
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [stockFilter, setStockFilter] = useState<StockFilter>('ALL');
+  const [bulkEdits, setBulkEdits] = useState<Record<number, { price?: string; stock?: string }>>({});
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [csvText, setCsvText] = useState('');
 
   const categoryOptions = useMemo(() => {
     const names = new Set<string>();
@@ -86,15 +95,91 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
             Filter by wardrobe, category, or stock health · Adjust stock inline without leaving the table
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onAddProduct}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-maroon-solid text-xs font-bold shadow-sm cursor-pointer"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>New Couture Piece</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onExportCsv && (
+            <button
+              type="button"
+              onClick={() => void onExportCsv()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-xs font-bold text-[#881337] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </button>
+          )}
+          {onImportCsv && (
+            <button
+              type="button"
+              onClick={() => setShowCsvImport((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-xs font-bold text-[#881337] cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import CSV</span>
+            </button>
+          )}
+          {onBulkUpdateProducts && Object.keys(bulkEdits).length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                const payload: BulkProductUpdateItem[] = Object.entries(bulkEdits).map(([id, vals]) => ({
+                  id: Number(id),
+                  price: vals.price !== undefined && vals.price !== '' ? Number(vals.price) : undefined,
+                  stock: vals.stock !== undefined && vals.stock !== '' ? Number(vals.stock) : undefined,
+                }));
+                await onBulkUpdateProducts(payload);
+                setBulkEdits({});
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save Bulk ({Object.keys(bulkEdits).length})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onAddProduct}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-maroon-solid text-xs font-bold shadow-sm cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>New Couture Piece</span>
+          </button>
+        </div>
       </div>
+
+      {showCsvImport && onImportCsv && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[#881337]">
+              Bulk CSV Import (columns: id,name,category,audience,occasion,price,stock,description)
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowCsvImport(false)}
+              className="text-xs text-slate-500 hover:text-slate-800 cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+          <textarea
+            rows={4}
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            placeholder="id,name,category,audience,occasion,price,stock,description"
+            className="w-full rounded-xl border border-rose-200 bg-white p-2.5 text-xs font-mono focus:outline-none focus:border-[#881337]"
+          />
+          <button
+            type="button"
+            disabled={!csvText.trim()}
+            onClick={async () => {
+              await onImportCsv(csvText);
+              setCsvText('');
+              setShowCsvImport(false);
+            }}
+            className="px-4 py-2 rounded-xl btn-maroon-solid text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            Run CSV Import
+          </button>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="rounded-2xl bg-[#faf8f6] border border-rose-100 p-3.5 space-y-3">
@@ -303,6 +388,22 @@ export const AdminInventoryTab: React.FC<AdminInventoryTabProps> = ({
                         >
                           +5
                         </button>
+                        {onBulkUpdateProducts && (
+                          <input
+                            type="number"
+                            min={0}
+                            aria-label={`Bulk stock ${p.name}`}
+                            placeholder="Set"
+                            value={bulkEdits[p.id]?.stock ?? ''}
+                            onChange={(e) =>
+                              setBulkEdits((prev) => ({
+                                ...prev,
+                                [p.id]: { ...prev[p.id], stock: e.target.value },
+                              }))
+                            }
+                            className="w-12 px-1.5 py-1 rounded-lg border border-slate-200 text-[11px] text-center bg-white"
+                          />
+                        )}
                       </div>
                     </td>
 

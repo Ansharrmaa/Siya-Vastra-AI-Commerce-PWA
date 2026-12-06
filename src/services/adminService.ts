@@ -3,13 +3,18 @@ import {
   AdminAddProductRequest,
   AdminAiAskResponse,
   AdminAiTurn,
+  AdminAuditLogDTO,
   AdminBusinessReportDTO,
+  AdminCohortAnalyticsDTO,
+  AdminCouponDTO,
   AdminCreateAdminRequest,
+  AdminCreateCouponRequest,
   AdminModifyUserRequest,
   AdminProductDTO,
   AdminTimeSeriesReportDTO,
   AdminUpdateProductRequest,
   AdminUserDTO,
+  BulkProductUpdateItem,
 } from '@/types/admin';
 import { FulfillmentStatus, OrderDTO } from '@/types/payment';
 
@@ -150,6 +155,96 @@ export const adminService = {
       message,
       history,
     });
+    return res.data;
+  },
+
+  async getCoupons(): Promise<AdminCouponDTO[]> {
+    const res = await apiClient.get<ApiWrapper<AdminCouponDTO[]>>('/admin/coupons');
+    return res.data || [];
+  },
+
+  async createCoupon(payload: AdminCreateCouponRequest): Promise<AdminCouponDTO> {
+    const res = await apiClient.post<ApiWrapper<AdminCouponDTO>>('/admin/coupons', payload);
+    return res.data;
+  },
+
+  async toggleCoupon(id: number): Promise<AdminCouponDTO> {
+    const res = await apiClient.request<ApiWrapper<AdminCouponDTO>>(`/admin/coupons/${id}/toggle`, {
+      method: 'PUT',
+    });
+    return res.data;
+  },
+
+  async deleteCoupon(id: number): Promise<void> {
+    await apiClient.request<ApiWrapper<null>>(`/admin/coupons/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async getAuditLogs(limit = 50): Promise<AdminAuditLogDTO[]> {
+    const res = await apiClient.get<ApiWrapper<AdminAuditLogDTO[]>>(`/admin/audit-logs?limit=${limit}`);
+    return res.data || [];
+  },
+
+  async bulkUpdateProducts(items: BulkProductUpdateItem[]): Promise<AdminProductDTO[]> {
+    const res = await apiClient.request<ApiWrapper<AdminProductDTO[]>>('/admin/products/bulk', {
+      method: 'PUT',
+      body: JSON.stringify(items),
+    });
+    return res.data || [];
+  },
+
+  async exportProductsCsv(): Promise<string> {
+    const token = localStorage.getItem('sv_access_token') || sessionStorage.getItem('sv_access_token');
+    const base = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+    const resp = await fetch(`${base}/admin/products/export-csv`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    });
+    if (!resp.ok) throw new Error('Failed to export CSV');
+    return resp.text();
+  },
+
+  async importProductsCsv(csv: string): Promise<{ updatedCount: number; createdCount: number; errors: string[] }> {
+    const res = await apiClient.post<ApiWrapper<{ updatedCount: number; createdCount: number; errors: string[] }>>(
+      '/admin/products/import-csv',
+      { csv }
+    );
+    return res.data;
+  },
+
+  async updateOrderTracking(
+    orderNumber: string,
+    courierName: string,
+    trackingNumber: string
+  ): Promise<OrderDTO> {
+    const res = await apiClient.request<ApiWrapper<OrderDTO>>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/tracking`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ courierName, trackingNumber }),
+      }
+    );
+    return res.data;
+  },
+
+  async processOrderRefund(
+    orderNumber: string,
+    refundStatus: string,
+    refundReason: string
+  ): Promise<OrderDTO> {
+    const res = await apiClient.request<ApiWrapper<OrderDTO>>(
+      `/admin/orders/${encodeURIComponent(orderNumber)}/refund`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ refundStatus, refundReason }),
+      }
+    );
+    return res.data;
+  },
+
+  async getCohortAnalytics(): Promise<AdminCohortAnalyticsDTO> {
+    const res = await apiClient.get<ApiWrapper<AdminCohortAnalyticsDTO>>('/admin/reports/cohorts');
     return res.data;
   },
 };

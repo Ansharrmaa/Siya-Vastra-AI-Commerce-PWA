@@ -120,3 +120,52 @@ export interface AdminAiAskResponse {
   mode: string;
   metrics: AdminAiMetricsSnapshot;
 }
+
+export interface AdminCouponDTO {
+  id: number;
+  code: string;
+  description: string;
+  discountType: 'FLAT' | 'PERCENTAGE';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount?: number | null;
+  active: boolean;
+  expiresAt?: string | null;
+}
+
+export interface AdminCreateCouponRequest {
+  code: string;
+  description: string;
+  discountType: 'FLAT' | 'PERCENTAGE';
+  discountValue: number;
+  minOrderAmount?: number;
+  maxDiscountAmount?: number;
+  active?: boolean;
+}
+
+export interface AdminAuditLogDTO {
+  id: number;
+  actorUsername: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface BulkProductUpdateItem {
+  id: number;
+  price?: number;
+  stock?: number;
+}
+
+export interface AdminCohortAnalyticsDTO {
+  activeCartUsers: number;
+  activeCartValue: number;
+  checkoutDropOffOrders: number;
+  uniqueBuyersCount: number;
+  repeatBuyersCount: number;
+  repeatBuyerRatePct: number;
+  topCustomerLtv: number;
+  topCartProducts: Array<{ productName: string; cartUnits: number }>;
+}

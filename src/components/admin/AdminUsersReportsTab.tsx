@@ -1,6 +1,6 @@
 import React from 'react';
 import { CalendarClock, CalendarDays, CalendarRange, Download, ShieldPlus, TrendingUp, UserCog, Users, UserSearch } from 'lucide-react';
-import { AdminBusinessReportDTO, AdminUserDTO } from '@/types/admin';
+import { AdminBusinessReportDTO, AdminCohortAnalyticsDTO, AdminUserDTO } from '@/types/admin';
 
 interface AdminUsersTabProps {
   usersList: AdminUserDTO[];
@@ -333,6 +333,7 @@ interface AdminReportsTabProps {
   reportMonth: string;
   reportYear: string;
   reportData: AdminBusinessReportDTO | null;
+  cohortAnalytics?: AdminCohortAnalyticsDTO | null;
   submitting: boolean;
   onChangeScope: (scope: 'DAILY' | 'MONTHLY' | 'YEARLY' | 'OVERALL') => void;
   onChangeDate: (d: string) => void;
@@ -351,6 +352,7 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
   reportMonth,
   reportYear,
   reportData,
+  cohortAnalytics,
   submitting,
   onChangeScope,
   onChangeDate,
@@ -506,6 +508,75 @@ export const AdminReportsTab: React.FC<AdminReportsTabProps> = ({
             </tbody>
           </table>
         </div>
+      </div>
+    )}
+
+    {cohortAnalytics && (
+      <div className="pt-4 border-t border-rose-100 space-y-4">
+        <div>
+          <h3 className="text-base font-serif font-bold text-slate-900">
+            Customer Cohorts &amp; Abandoned Cart Intelligence
+          </h3>
+          <p className="text-xs text-slate-500">
+            Live cart demand, checkout drop-offs, repeat-buyer retention &amp; top customer LTV
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+            <span className="block text-[10px] uppercase font-bold text-amber-800">Active Carts</span>
+            <span className="text-lg font-serif font-extrabold text-slate-900">
+              {cohortAnalytics.activeCartUsers} patrons
+            </span>
+            <span className="block text-[11px] text-amber-900 font-semibold">
+              {formatCurrency(cohortAnalytics.activeCartValue)} in bags
+            </span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-100">
+            <span className="block text-[10px] uppercase font-bold text-slate-500">Checkout Drop-offs</span>
+            <span className="text-lg font-serif font-extrabold text-[#881337]">
+              {cohortAnalytics.checkoutDropOffOrders}
+            </span>
+            <span className="block text-[11px] text-slate-500">Pending / failed / expired</span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/70">
+            <span className="block text-[10px] uppercase font-bold text-emerald-800">Repeat Buyers</span>
+            <span className="text-lg font-serif font-extrabold text-slate-900">
+              {cohortAnalytics.repeatBuyersCount} / {cohortAnalytics.uniqueBuyersCount}
+            </span>
+            <span className="block text-[11px] text-emerald-800 font-semibold">
+              {cohortAnalytics.repeatBuyerRatePct}% repeat rate
+            </span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-rose-50/60 border border-rose-100">
+            <span className="block text-[10px] uppercase font-bold text-slate-500">Top Customer LTV</span>
+            <span className="text-lg font-serif font-extrabold text-[#881337]">
+              {formatCurrency(cohortAnalytics.topCustomerLtv)}
+            </span>
+            <span className="block text-[11px] text-slate-500">Highest patron spend</span>
+          </div>
+        </div>
+
+        {cohortAnalytics.topCartProducts?.length > 0 && (
+          <div className="rounded-2xl border border-rose-100 bg-white p-4">
+            <p className="text-xs font-bold text-slate-800 mb-2">
+              Top Products Sitting in Customer Bags (Restock &amp; Promo Signals)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {cohortAnalytics.topCartProducts.map((item) => (
+                <span
+                  key={item.productName}
+                  className="px-3 py-1 rounded-full bg-rose-50 text-[#881337] text-xs font-semibold border border-rose-200/70"
+                >
+                  {item.productName} · {item.cartUnits} in bags
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     )}
   </section>
