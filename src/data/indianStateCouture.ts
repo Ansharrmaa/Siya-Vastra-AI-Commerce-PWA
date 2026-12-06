@@ -80,7 +80,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Phere',
         priceInr: 68500,
         swatchHex: '#881337',
-        imageUrl: '/images/couture/womens-jodhpuri-pastel-lehenga.jpg',
+        imageUrl: '/images/heritage/rj-poshaak-bridal.jpg',
       },
       {
         id: 'rj-w2',
@@ -90,6 +90,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Sangeet & Mehendi',
         priceInr: 44900,
         swatchHex: '#EA580C',
+        imageUrl: '/images/heritage/rj-bandhani-ghagra.jpg',
       },
       {
         id: 'rj-w3',
@@ -99,6 +100,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Daytime Ceremonies',
         priceInr: 18500,
         swatchHex: '#FDE68A',
+        imageUrl: '/images/heritage/rj-kota-doria-saree.jpg',
       },
       {
         id: 'rj-w4',
@@ -108,6 +110,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Teej & Monsoon Festive',
         priceInr: 22900,
         swatchHex: '#D97706',
+        imageUrl: '/images/heritage/rj-panchrangi-leheriya.jpg',
       },
       {
         id: 'rj-w5',
@@ -117,7 +120,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Morning Puja & Brunch',
         priceInr: 16400,
         swatchHex: '#9F1239',
-        imageUrl: '/images/couture/womens-ivory-gota-kurta.jpg',
+        imageUrl: '/images/heritage/rj-sanganeri-anarkali.jpg',
       },
     ],
     mensWardrobe: [
@@ -129,7 +132,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Royal Reception',
         priceInr: 62000,
         swatchHex: '#881337',
-        imageUrl: '/images/couture/mens-bandhgala-velvet.jpg',
+        imageUrl: '/images/heritage/rj-jodhpuri-bandhgala.jpg',
       },
       {
         id: 'rj-m2',
@@ -139,7 +142,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Groom Baraat',
         priceInr: 74500,
         swatchHex: '#991B1B',
-        imageUrl: '/images/couture/mens-mewar-crimson-sherwani.jpg',
+        imageUrl: '/images/heritage/rj-mewar-sherwani.jpg',
       },
       {
         id: 'rj-m3',
@@ -149,7 +152,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Cocktail & Engagement',
         priceInr: 54000,
         swatchHex: '#1E3A8A',
-        imageUrl: '/images/couture/mens-udaipur-peacock-bandhgala.jpg',
+        imageUrl: '/images/heritage/rj-udaipur-bandhgala.jpg',
       },
       {
         id: 'rj-m4',
@@ -159,7 +162,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Haldi & Sangeet',
         priceInr: 26900,
         swatchHex: '#EA580C',
-        imageUrl: '/images/couture/mens-jaipur-saffron-bundi.jpg',
+        imageUrl: '/images/heritage/rj-jaipur-angrakha.jpg',
       },
       {
         id: 'rj-m5',
@@ -169,7 +172,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Festive Baraat',
         priceInr: 29500,
         swatchHex: '#D97706',
-        imageUrl: '/images/couture/mens-marwar-embroidered-set.jpg',
+        imageUrl: '/images/heritage/rj-marwar-kurta-safa.jpg',
       },
     ],
   },
