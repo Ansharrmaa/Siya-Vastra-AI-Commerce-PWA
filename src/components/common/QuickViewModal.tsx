@@ -45,6 +45,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState<'S' | 'M' | 'L' | 'XL' | 'Bespoke' | null>(null);
   const [tailoringNote, setTailoringNote] = useState('');
   const [adding, setAdding] = useState(false);
 
@@ -52,6 +53,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
     if (!product) return;
     setSelectedIdx(0);
     setQuantity(1);
+    setSelectedSize(null);
     setTailoringNote('');
     recordRecentlyViewed(product);
   }, [product?.id]);
@@ -85,7 +87,13 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
     if (product.stock <= 0 || maxAddable <= 0) return;
     setAdding(true);
     try {
-      await onAddToBag(product, quantity, tailoringNote.trim() || undefined);
+      const combinedNote = [
+        selectedSize ? `Size: ${selectedSize}` : '',
+        tailoringNote.trim() ? tailoringNote.trim() : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      await onAddToBag(product, quantity, combinedNote || undefined);
       onClose();
     } finally {
       setAdding(false);
@@ -209,9 +217,30 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
               {product.description}
             </p>
 
-            {/* Quick Bespoke Tailoring Note */}
+            {/* Quick Size Pills + Bespoke Tailoring Note */}
             {!isAdmin && product.stock > 0 && (
-              <div className="rounded-2xl bg-rose-50/50 border border-rose-100 p-3.5 space-y-2">
+              <div className="rounded-2xl bg-[#f5ede4]/70 border gold-hairline p-3.5 space-y-2.5">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 block">
+                    Select Fit / Size
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['S', 'M', 'L', 'XL', 'Bespoke'] as const).map((sz) => (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                          selectedSize === sz
+                            ? 'bg-[#881337] text-amber-100 border-[#881337]'
+                            : 'bg-white text-slate-700 border-rose-200 hover:border-[#881337]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <Scissors className="w-3.5 h-3.5 text-[#881337]" />
                   <span>

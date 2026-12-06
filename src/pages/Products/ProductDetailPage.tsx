@@ -1056,6 +1056,54 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             </section>
 
+            {/* Complete the Look Pairing Strip */}
+            {relatedProducts.length > 0 && (
+              <section className="rounded-3xl quiet-luxury-sandstone border gold-hairline p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#881337]">
+                      Stylist Recommendation
+                    </span>
+                    <h2 className="text-xl font-serif font-bold text-slate-900">
+                      Complete the <em className="italic text-[#881337]">Look</em>
+                    </h2>
+                  </div>
+                  <Link
+                    to="/customerhome?audience=UNISEX#product-catalog"
+                    className="text-xs font-bold text-[#881337] hover:underline"
+                  >
+                    Explore Artisan Stoles &amp; Drapes →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {relatedProducts.slice(0, 2).map((pair) => (
+                    <Link
+                      key={`pair-${pair.id}`}
+                      to={`/products/${pair.id}`}
+                      className="flex items-center gap-3.5 rounded-2xl bg-white p-3 border gold-hairline hover:shadow-md transition-all"
+                    >
+                      <img
+                        src={pair.imageUrls?.[0] || '/images/couture/kani-pashmina-shawl.jpg'}
+                        alt={pair.name}
+                        className="w-16 h-20 rounded-xl object-cover shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase text-amber-700">
+                          Pair With
+                        </span>
+                        <h3 className="text-sm font-serif font-bold text-slate-900 truncate">
+                          {pair.name}
+                        </h3>
+                        <p className="text-xs font-bold text-[#881337] mt-0.5">
+                          ₹{Number(pair.price).toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Related Creations */}
             {relatedProducts.length > 0 && (
               <section className="pt-8 border-t border-rose-200/60 space-y-6">
@@ -1111,6 +1159,28 @@ export const ProductDetailPage: React.FC = () => {
       />
 
       <SiteFooter />
+
+      {/* Sticky Mobile Buy Bar */}
+      {!isAdmin && product && product.stock > 0 && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#fcfaf7]/95 backdrop-blur-md border-t gold-hairline px-4 py-3 flex items-center justify-between gap-3 shadow-2xl">
+          <div>
+            <span className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+              Atelier Price
+            </span>
+            <span className="text-base font-serif font-extrabold text-[#881337]">
+              ₹{Number(product.price).toLocaleString('en-IN')}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={adding || maxAddable <= 0}
+            onClick={handleAdd}
+            className="flex-1 max-w-[200px] btn-maroon-solid py-2.5 px-4 rounded-xl text-xs font-bold shadow-md disabled:opacity-50 cursor-pointer"
+          >
+            {adding ? 'Adding...' : 'Add to Bag'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

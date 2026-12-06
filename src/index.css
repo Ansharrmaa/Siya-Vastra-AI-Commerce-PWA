@@ -79,6 +79,34 @@
   color: #ffffff !important;
 }
 
+/* Quiet Luxury Couture Tokens & Shimmer */
+.quiet-luxury-ivory {
+  background-color: #fcfaf7;
+}
+
+.quiet-luxury-sandstone {
+  background-color: #f5ede4;
+}
+
+.gold-hairline {
+  border-color: rgba(212, 175, 55, 0.32);
+}
+
+@keyframes champagneShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.champagne-shimmer {
+  background: linear-gradient(90deg, #f3ebe1 25%, #fbf6ef 50%, #f3ebe1 75%);
+  background-size: 200% 100%;
+  animation: champagneShimmer 1.6s infinite linear;
+}
+
 .btn-maroon-solid:hover {
   background-color: #4c0519 !important;
   color: #ffffff !important;

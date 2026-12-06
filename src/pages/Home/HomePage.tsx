@@ -29,6 +29,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroShowcaseCarousel, HeroSlideAction } from '@/components/common/HeroShowcaseCarousel';
 import { RoyalFestiveDealsSection, FestiveFilterAction } from '@/components/home/RoyalFestiveDealsSection';
 import { SaleLivePoster } from '@/components/home/SaleLivePoster';
+import { OccasionBentoLookbook } from '@/components/home/OccasionBentoLookbook';
 import { SideDealsDrawer } from '@/components/common/SideDealsDrawer';
 import { NotifyMeModal } from '@/components/common/NotifyMeModal';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
@@ -589,8 +590,18 @@ export const HomePage: React.FC = () => {
           }}
         />
 
+        {/* ================= 2.75 EDITORIAL SHOP BY OCCASION BENTO LOOKBOOK ================= */}
+        <OccasionBentoLookbook
+          onSelectLook={(filter) => {
+            setSelectedCategoryId(null);
+            if (filter.audience) setSelectedAudience(filter.audience);
+            if (filter.occasion) setSelectedOccasion(filter.occasion);
+            document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
         {/* ================= 3. PRODUCT LIST SECTION ================= */}
-        <section id="product-catalog" className="py-16 px-4 sm:px-6 lg:px-8">
+        <section id="product-catalog" className="quiet-luxury-ivory py-16 px-4 sm:px-6 lg:px-8 border-b gold-hairline">
           <div className="max-w-7xl mx-auto">
             {/* Section Header */}
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 pb-4 border-b border-rose-900/10">
@@ -929,13 +940,21 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Loading Spinner */}
+                {/* Warm Champagne Shimmer Loading Skeletons */}
                 {isLoadingProducts && (
-                  <div className="py-16 flex flex-col items-center justify-center gap-3">
-                    <RefreshCw className="w-8 h-8 text-rose-900 animate-spin" />
-                    <p className="text-xs text-slate-500 font-medium">
-                      Loading authentic handloom masterworks...
-                    </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {[1, 2, 3, 4, 5, 6].map((n) => (
+                      <div
+                        key={n}
+                        className="rounded-3xl bg-white p-3 border gold-hairline space-y-3"
+                        aria-label="Loading couture creation"
+                      >
+                        <div className="aspect-[3/4] rounded-2xl champagne-shimmer" />
+                        <div className="h-3 w-24 rounded-full champagne-shimmer" />
+                        <div className="h-4 w-5/6 rounded-full champagne-shimmer" />
+                        <div className="h-5 w-1/3 rounded-full champagne-shimmer" />
+                      </div>
+                    ))}
                   </div>
                 )}
 
@@ -964,23 +983,39 @@ export const HomePage: React.FC = () => {
                   const displayImage =
                     product.imageUrls && product.imageUrls.length > 0
                       ? product.imageUrls[0]
-                      : 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80';
+                      : '/images/sarees/banarasi-emerald.jpg';
+                  const hoverSecondImage =
+                    product.imageUrls && product.imageUrls.length > 1
+                      ? product.imageUrls[1]
+                      : null;
 
                   return (
                     <div
                       key={product.id}
-                      className="group bg-white rounded-3xl p-3 flex flex-col justify-between border border-rose-900/10 shadow-sm hover:shadow-xl hover:border-rose-300 transition-all duration-300"
+                      className="group bg-white rounded-3xl p-3 flex flex-col justify-between border gold-hairline shadow-sm hover:shadow-xl hover:border-amber-500/50 transition-all duration-300"
                     >
                       <div>
-                        {/* Product Image */}
-                        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3.5 bg-slate-100">
+                        {/* Product Image with Zoom + 2nd-Photo Crossfade */}
+                        <div className="relative aspect-[3/4] rounded-2xl overflow-hidden mb-3.5 bg-[#f5ede4]">
                           <Link to={`/products/${product.id}`} className="block w-full h-full">
                             <img
                               src={displayImage}
                               alt={product.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              className={`w-full h-full object-cover transition-all duration-500 ${
+                                hoverSecondImage
+                                  ? 'group-hover:opacity-0 group-hover:scale-105'
+                                  : 'group-hover:scale-105'
+                              }`}
                               loading="lazy"
                             />
+                            {hoverSecondImage && (
+                              <img
+                                src={hoverSecondImage}
+                                alt={`${product.name} alternate view`}
+                                className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                                loading="lazy"
+                              />
+                            )}
                           </Link>
 
                           {/* Wishlist & Quick View Floating Actions */}
@@ -1021,27 +1056,12 @@ export const HomePage: React.FC = () => {
                           </button>
                         </div>
 
-                        {/* Product Title & Info */}
+                        {/* Product Title & Info (Minimalist Density) */}
                         <div className="px-1 space-y-1.5">
-                          {/* Category, Audience, Occasion & Atelier Tags below image */}
-                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
+                          <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#881337] text-white">
                               {product.categoryName}
                             </span>
-                            {product.audience && (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-50 text-slate-800 border border-rose-200/80">
-                                {product.audience === 'MEN'
-                                  ? 'Men'
-                                  : product.audience === 'UNISEX'
-                                    ? 'Unisex'
-                                    : 'Women'}
-                              </span>
-                            )}
-                            {product.occasion && (
-                              <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-900 border border-amber-200/70">
-                                {product.occasion}
-                              </span>
-                            )}
                             {Number(product.price) >= 50000 && (
                               <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-950 text-amber-200 border border-amber-400/50 inline-flex items-center gap-0.5">
                                 <Crown className="w-2.5 h-2.5 text-amber-300" />

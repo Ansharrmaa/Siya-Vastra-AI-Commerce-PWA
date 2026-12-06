@@ -33,7 +33,47 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const cartCount = propCartCount !== undefined ? propCartCount : contextCartCount;
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [megaMenu, setMegaMenu] = useState<'WOMEN' | 'MEN' | 'BRIDAL' | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const MEGA_ITEMS: Record<
+    'WOMEN' | 'MEN' | 'BRIDAL',
+    { title: string; subtitle: string; image: string; links: Array<{ label: string; to: string }> }
+  > = {
+    WOMEN: {
+      title: "Women's Heritage Atelier",
+      subtitle: 'Handwoven Varanasi silks, Paithanis & contemporary drapes',
+      image: '/images/sarees/banarasi-emerald.jpg',
+      links: [
+        { label: 'Heritage Sarees', to: '/customerhome?audience=WOMEN&q=Saree#product-catalog' },
+        { label: 'Anarkalis & Kurta Sets', to: '/customerhome?audience=WOMEN&q=Kurta#product-catalog' },
+        { label: 'Contemporary Drapes', to: '/customerhome?audience=WOMEN&q=Drape#product-catalog' },
+        { label: 'Festive & Diwali Edit', to: '/customerhome?audience=WOMEN&occasion=Festive%20%26%20Diwali#product-catalog' },
+      ],
+    },
+    MEN: {
+      title: "Men's Royal Couture",
+      subtitle: 'Zardozi sherwanis, Jodhpuri bandhgalas & handloom kurtas',
+      image: '/images/couture/mens-sherwani-ivory.jpg',
+      links: [
+        { label: 'Royal Sherwanis', to: '/customerhome?audience=MEN&q=Sherwani#product-catalog' },
+        { label: 'Jodhpuri Bandhgalas', to: '/customerhome?audience=MEN&q=Bandhgala#product-catalog' },
+        { label: 'Kurtas & Bundi Sets', to: '/customerhome?audience=MEN&q=Kurta#product-catalog' },
+        { label: 'Unisex Pashmina Stoles', to: '/customerhome?audience=UNISEX#product-catalog' },
+      ],
+    },
+    BRIDAL: {
+      title: 'Bridal & Ceremonial',
+      subtitle: 'Masterpiece 16-kali lehengas & bespoke groom ensembles',
+      image: '/images/couture/womens-jodhpuri-pastel-lehenga.jpg',
+      links: [
+        { label: 'Bridal Lehengas', to: '/customerhome?audience=WOMEN&occasion=Bridal#product-catalog' },
+        { label: 'Groom Sherwanis', to: '/customerhome?audience=MEN&occasion=Bridal#product-catalog' },
+        { label: 'Ceremonial Veils & Doshaalas', to: '/customerhome?audience=UNISEX&occasion=Bridal#product-catalog' },
+        { label: 'Haute Couture ₹55,000+', to: '/customerhome?sort=price_desc#product-catalog' },
+      ],
+    },
+  };
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -56,12 +96,41 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 glass-surface border-b border-rose-900/10 backdrop-blur-md bg-white/85">
+    <header
+      onMouseLeave={() => setMegaMenu(null)}
+      className="sticky top-0 z-40 glass-surface border-b gold-hairline backdrop-blur-md bg-[#fcfaf7]/90 relative"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         {/* Brand Logo — Navigates to /customerhome */}
         <Link to="/customerhome" className="flex items-center flex-shrink-0">
           <BrandLogo variant="light" />
         </Link>
+
+        {/* Quiet Luxury Hover Mega-Menu Triggers */}
+        <nav aria-label="Couture Collections" className="hidden lg:flex items-center gap-5 text-xs font-bold uppercase tracking-widest text-slate-700">
+          {(['WOMEN', 'MEN', 'BRIDAL'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onMouseEnter={() => setMegaMenu(key)}
+              onClick={() => {
+                setMegaMenu(null);
+                navigate(
+                  key === 'BRIDAL'
+                    ? '/customerhome?occasion=Bridal#product-catalog'
+                    : `/customerhome?audience=${key}#product-catalog`
+                );
+              }}
+              className={`py-2 border-b-2 transition-colors cursor-pointer ${
+                megaMenu === key
+                  ? 'border-[#881337] text-[#881337]'
+                  : 'border-transparent hover:text-[#881337]'
+              }`}
+            >
+              {key === 'WOMEN' ? "Women's" : key === 'MEN' ? "Men's" : 'Bridal'}
+            </button>
+          ))}
+        </nav>
 
         {/* Smart Search Command Bar in Navbar Only */}
         <NavbarSearch variant="desktop" />
@@ -259,6 +328,55 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           )}
         </div>
       </div>
+
+      {/* Hover Mega-Menu Panel */}
+      {megaMenu && (
+        <div
+          onMouseEnter={() => setMegaMenu(megaMenu)}
+          onMouseLeave={() => setMegaMenu(null)}
+          className="hidden lg:block absolute inset-x-0 top-20 z-40 bg-[#fcfaf7]/95 backdrop-blur-xl border-b gold-hairline shadow-2xl"
+        >
+          <div className="max-w-7xl mx-auto px-8 py-6 grid grid-cols-12 gap-6 items-center">
+            <div className="col-span-7 space-y-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#881337]">
+                  Siya Vastra Atelier
+                </span>
+                <h3 className="text-xl font-serif font-bold text-slate-900">
+                  {MEGA_ITEMS[megaMenu].title}
+                </h3>
+                <p className="text-xs text-slate-500">{MEGA_ITEMS[megaMenu].subtitle}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                {MEGA_ITEMS[megaMenu].links.map((item) => (
+                  <Link
+                    key={item.label}
+                    to={item.to}
+                    onClick={() => setMegaMenu(null)}
+                    className="px-3.5 py-2.5 rounded-xl bg-white border gold-hairline hover:border-[#881337] hover:bg-rose-50/50 text-xs font-semibold text-slate-800 hover:text-[#881337] transition-all flex items-center justify-between"
+                  >
+                    <span>{item.label}</span>
+                    <span className="text-[#881337]">→</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="col-span-5 flex justify-end">
+              <div className="w-56 h-36 rounded-2xl overflow-hidden border gold-hairline shadow-md relative">
+                <img
+                  src={MEGA_ITEMS[megaMenu].image}
+                  alt={MEGA_ITEMS[megaMenu].title}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 py-2 text-[10px] font-bold text-amber-200 uppercase tracking-wider">
+                  Featured Masterpiece
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Compact Mobile Smart Search Bar inside Navbar */}
       <div className="md:hidden px-4 pb-3">
