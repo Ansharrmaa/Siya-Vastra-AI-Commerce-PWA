@@ -166,7 +166,11 @@ export const AdminAiAnalystPanel: React.FC<AdminAiAnalystPanelProps> = ({
         },
       ]);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to reach Siya BI Analyst.';
+      const apiMsg =
+        typeof err === 'object' && err !== null && 'message' in err && typeof (err as { message?: unknown }).message === 'string'
+          ? (err as { message: string }).message
+          : null;
+      const msg = err instanceof Error ? err.message : apiMsg || 'Unable to reach Siya BI Analyst.';
       setErrorMsg(msg);
     } finally {
       setLoading(false);
