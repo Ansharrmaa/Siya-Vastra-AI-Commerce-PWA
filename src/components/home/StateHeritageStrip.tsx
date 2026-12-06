@@ -86,143 +86,130 @@ const StateHeritageCard: React.FC<StateHeritageCardProps> = ({
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="group rounded-2xl bg-gradient-to-b from-white to-[#fdf9f3] border gold-hairline p-2.5 flex flex-col justify-between gap-2 shadow-sm hover:shadow-xl hover:border-amber-500/60 hover:-translate-y-0.5 transition-all duration-300"
+      className="group relative h-[250px] sm:h-[265px] rounded-3xl overflow-hidden border gold-hairline shadow-sm hover:shadow-xl hover:border-amber-500/60 transition-all duration-300 bg-[#f5ede4]"
     >
-      <div className="space-y-2">
-        {/* Top Row: Region + Availability Badge */}
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-[#881337]/10 text-[#881337]">
-            {state.region} India
-          </span>
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${
-              isAvailable
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-2xs'
-                : 'bg-[#f5ede4] text-slate-600 border gold-hairline'
-            }`}
-          >
-            {isAvailable && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
-            {isAvailable ? 'Available Now' : 'Not Available Yet'}
-          </span>
-        </div>
-
-        {/* Compact Sliding Outfit Image Carousel Inside Each State Card */}
-        <div className="relative h-40 sm:h-44 rounded-xl overflow-hidden bg-[#f5ede4] border gold-hairline">
-          <Link to={`/heritage?state=${state.id}`} className="block w-full h-full relative">
-            {activeSlide ? (
-              <>
-                <img
-                  src={activeSlide.imageUrl}
-                  alt={`${state.name} — ${activeSlide.clothName}`}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                  loading="lazy"
+      {/* Full-Bleed Sliding Outfit Image / Placeholder */}
+      <Link to={`/heritage?state=${state.id}`} className="block w-full h-full relative">
+        {activeSlide ? (
+          <>
+            <img
+              src={activeSlide.imageUrl}
+              alt={`${state.name} — ${activeSlide.clothName}`}
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+              loading="lazy"
+            />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(24,4,10,0.22) 0%, rgba(24,4,10,0.06) 38%, rgba(24,4,10,0.84) 100%)',
+              }}
+            />
+          </>
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center p-4 pb-16 text-center quiet-luxury-sandstone relative">
+            <div className="flex items-center gap-1.5 mb-2" aria-hidden="true">
+              {state.swatches.slice(0, 3).map((hex) => (
+                <span
+                  key={hex}
+                  className="w-4 h-4 rounded-full border-2 border-white shadow-xs ring-1 ring-amber-400/40"
+                  style={{ backgroundColor: hex }}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
-              </>
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center quiet-luxury-sandstone relative">
-                <div className="flex items-center gap-1.5 mb-2" aria-hidden="true">
-                  {state.swatches.slice(0, 3).map((hex) => (
-                    <span
-                      key={hex}
-                      className="w-4 h-4 rounded-full border-2 border-white shadow-xs ring-1 ring-amber-400/40"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-                <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#881337] line-clamp-2">
-                  {state.cluster}
-                </span>
-                <p className="text-[11px] font-serif font-semibold text-slate-600 mt-1">
-                  Collection Not Available for Now
-                </p>
-              </div>
-            )}
-          </Link>
-
-          {slides.length > 1 && (
-            <span className="opacity-0 group-hover:opacity-100 transition-opacity absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[9px] font-semibold pointer-events-none">
-              {(slideIdx % slides.length) + 1}/{slides.length}
+              ))}
+            </div>
+            <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#881337] line-clamp-2">
+              {state.cluster}
             </span>
-          )}
+            <p className="text-[11px] font-serif font-semibold text-slate-600 mt-1">
+              Collection Not Available for Now
+            </p>
+            <div
+              className="absolute inset-x-0 bottom-0 h-24 pointer-events-none"
+              style={{
+                background: 'linear-gradient(180deg, rgba(24,4,10,0) 0%, rgba(24,4,10,0.58) 100%)',
+              }}
+            />
+          </div>
+        )}
+      </Link>
 
-          {/* Slider Prev/Next Controls on Hover */}
-          {slides.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
-                }}
-                aria-label={`Previous ${state.name} outfit`}
-                className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm text-[#881337] flex items-center justify-center shadow-sm cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  setSlideIdx((prev) => (prev + 1) % slides.length);
-                }}
-                aria-label={`Next ${state.name} outfit`}
-                className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm text-[#881337] flex items-center justify-center shadow-sm cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-
-              {/* Slide Dot Indicators */}
-              <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-1 pointer-events-none">
-                {slides.slice(0, 6).map((s, idx) => (
-                  <span
-                    key={s.imageUrl}
-                    className={`h-1 rounded-full transition-all ${
-                      idx === slideIdx % Math.min(slides.length, 6)
-                        ? 'w-3.5 bg-white shadow-xs'
-                        : 'w-1.5 bg-white/55'
-                    }`}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* State Title + Craft Cluster */}
-        <div>
-          <Link to={`/heritage?state=${state.id}`} className="block">
-            <h3 className="font-serif font-bold text-base text-slate-900 group-hover:text-[#881337] transition-colors leading-snug">
-              {state.name}
-            </h3>
-          </Link>
-          <p className="text-[10px] font-medium text-amber-800/90 mt-0.5 truncate">
-            {state.cluster}
-          </p>
-        </div>
+      {/* Top Floating Glassmorphic Pills: Region + Availability */}
+      <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-1.5 pointer-events-none">
+        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-black/40 backdrop-blur-md border border-white/20 text-white">
+          {state.region} India
+        </span>
+        <span
+          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold backdrop-blur-md border ${
+            isAvailable
+              ? 'bg-emerald-950/65 border-emerald-300/40 text-emerald-100'
+              : 'bg-black/45 border-white/20 text-white/90'
+          }`}
+        >
+          {isAvailable && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+          {isAvailable ? 'Available Now' : 'Not Available Yet'}
+        </span>
       </div>
 
-      {/* Bottom Bar: Active Cloth Name & Type + Explore Link */}
+      {/* Slider Prev/Next Controls + Dots */}
+      {slides.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
+            }}
+            aria-label={`Previous ${state.name} outfit`}
+            className="opacity-0 group-hover:opacity-100 transition-opacity absolute left-2 top-[42%] -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 backdrop-blur-md text-[#881337] flex items-center justify-center shadow-sm cursor-pointer z-10"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setSlideIdx((prev) => (prev + 1) % slides.length);
+            }}
+            aria-label={`Next ${state.name} outfit`}
+            className="opacity-0 group-hover:opacity-100 transition-opacity absolute right-2 top-[42%] -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 backdrop-blur-md text-[#881337] flex items-center justify-center shadow-sm cursor-pointer z-10"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+
+          <div className="absolute bottom-[74px] inset-x-0 flex items-center justify-center gap-1 pointer-events-none">
+            {slides.slice(0, 6).map((s, idx) => (
+              <span
+                key={s.imageUrl}
+                className={`h-1 rounded-full transition-all ${
+                  idx === slideIdx % Math.min(slides.length, 6)
+                    ? 'w-3.5 bg-white shadow-xs'
+                    : 'w-1.5 bg-white/55'
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Compact Glassmorphic Bottom Overlay: State + Active Cloth Name & Type + Arrow */}
       <Link
         to={`/heritage?state=${state.id}`}
-        className="pt-2 border-t gold-hairline flex items-center justify-between gap-2 text-[11px]"
+        aria-label={`Explore ${state.name}`}
+        className="absolute inset-x-2.5 bottom-2.5 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-3 py-2 text-white flex items-center justify-between gap-2"
       >
         <div className="min-w-0 flex-1">
-          {activeSlide ? (
-            <>
-              <p className="font-bold text-slate-800 truncate">{activeSlide.clothName}</p>
-              <p className="text-[10px] text-slate-500 truncate">{activeSlide.clothType}</p>
-            </>
-          ) : (
-            <>
-              <p className="font-semibold text-slate-600 truncate">Not Available for Now</p>
-              <p className="text-[10px] text-slate-400 truncate">{state.giTags[0]}</p>
-            </>
-          )}
+          <h3 className="text-sm sm:text-[15px] font-serif font-bold leading-tight truncate">
+            {state.name}
+          </h3>
+          <p className="text-[10px] font-semibold text-amber-200 truncate leading-tight mt-0.5">
+            {activeSlide ? activeSlide.clothName : 'Not Available for Now'}
+          </p>
+          <p className="text-[9px] text-rose-100/85 truncate leading-tight">
+            {activeSlide ? activeSlide.clothType : state.giTags[0]}
+          </p>
         </div>
-        <span className="inline-flex items-center gap-1 font-bold text-[#881337] group-hover:translate-x-0.5 transition-transform shrink-0">
-          <span>Explore</span>
-          <ArrowRight className="w-3 h-3" />
+        <span className="w-7 h-7 rounded-full bg-white/90 text-[#881337] flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
+          <ArrowRight className="w-3.5 h-3.5" />
         </span>
       </Link>
     </div>
