@@ -21,8 +21,16 @@ const STORY_CIRCLES: Array<{
   label: string;
   sub: string;
   image: string;
-  action: FestiveFilterAction;
+  action?: FestiveFilterAction;
+  to?: string;
 }> = [
+  {
+    id: 'heritage',
+    label: 'Heritage',
+    sub: 'Weaves of India',
+    image: '/images/heritage/rj-bandhani-ghagra.jpg',
+    to: '/heritage',
+  },
   {
     id: 'under15k',
     label: 'Under ₹15k',
@@ -73,7 +81,8 @@ const FESTIVE_DEAL_CARDS: Array<{
   subline: string;
   footerBrand: string;
   image: string;
-  action: FestiveFilterAction;
+  action?: FestiveFilterAction;
+  to?: string;
 }> = [
   {
     id: 'silk10',
@@ -116,12 +125,12 @@ const FESTIVE_DEAL_CARDS: Array<{
     action: { priceBand: 'under15k', audience: 'ALL' },
   },
   {
-    id: 'temple-puja',
-    headline: 'HANDLOOM EDIT',
-    subline: 'Temple & Puja Kurtas',
-    footerBrand: 'SILK MARK',
-    image: '/images/couture/mens-temple-kurta-dhoti.jpg',
-    action: { occasion: 'Puja & Temple', audience: 'ALL' },
+    id: 'heritage-atlas',
+    headline: 'WEAVES OF INDIA',
+    subline: 'Heritage Atlas · 18 States',
+    footerBrand: 'HERITAGE ATLAS',
+    image: '/images/heritage/gj-gharchola-odhni.jpg',
+    to: '/heritage',
   },
 ];
 
@@ -152,29 +161,47 @@ export const RoyalFestiveDealsSection: React.FC<RoyalFestiveDealsSectionProps> =
       <div className="max-w-7xl mx-auto space-y-8">
         {/* 1. 1-Tap Budget & Occasion Story Circles */}
         <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto pb-2 no-scrollbar justify-start lg:justify-center">
-          {STORY_CIRCLES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onApplyFilter(item.action)}
-              className="group flex flex-col items-center gap-1.5 flex-shrink-0 cursor-pointer"
-            >
-              <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full p-0.5 bg-gradient-to-tr from-[#881337] via-amber-400 to-[#500724] shadow-sm group-hover:scale-105 transition-transform">
-                <div className="w-full h-full rounded-full overflow-hidden border-2 border-[#faf8f6] bg-rose-50">
-                  <img
-                    src={item.image}
-                    alt={item.label}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
+          {STORY_CIRCLES.map((item) => {
+            const inner = (
+              <>
+                <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full p-0.5 bg-gradient-to-tr from-[#881337] via-amber-400 to-[#500724] shadow-sm group-hover:scale-105 transition-transform">
+                  <div className="w-full h-full rounded-full overflow-hidden border-2 border-[#faf8f6] bg-rose-50">
+                    <img
+                      src={item.image}
+                      alt={item.label}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </div>
                 </div>
-              </div>
-              <span className="text-xs font-bold text-slate-900 group-hover:text-[#881337]">
-                {item.label}
-              </span>
-              <span className="text-[10px] text-slate-500 -mt-1">{item.sub}</span>
-            </button>
-          ))}
+                <span className="text-xs font-bold text-slate-900 group-hover:text-[#881337]">
+                  {item.label}
+                </span>
+                <span className="text-[10px] text-slate-500 -mt-1">{item.sub}</span>
+              </>
+            );
+            if (item.to) {
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  className="group flex flex-col items-center gap-1.5 flex-shrink-0 cursor-pointer"
+                >
+                  {inner}
+                </Link>
+              );
+            }
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => item.action && onApplyFilter(item.action)}
+                className="group flex flex-col items-center gap-1.5 flex-shrink-0 cursor-pointer"
+              >
+                {inner}
+              </button>
+            );
+          })}
         </div>
 
         {/* 2. Royal Festive Deals Spotlight Strip + Wedding Season Countdown */}
@@ -203,37 +230,55 @@ export const RoyalFestiveDealsSection: React.FC<RoyalFestiveDealsSectionProps> =
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {FESTIVE_DEAL_CARDS.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => onApplyFilter(card.action)}
-                className="group relative rounded-2xl overflow-hidden bg-white border border-amber-200/35 shadow-md hover:-translate-y-1 transition-all text-left cursor-pointer flex flex-col"
-              >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-rose-950">
-                  <img
-                    src={card.image}
-                    alt={card.footerBrand}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                  <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
-                    <div className="text-xs sm:text-sm font-extrabold tracking-tight text-amber-200">
-                      {card.headline}
-                    </div>
-                    <div className="text-[11px] font-medium text-white/95 line-clamp-1">
-                      {card.subline}
+            {FESTIVE_DEAL_CARDS.map((card) => {
+              const cardContent = (
+                <>
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-rose-950">
+                    <img
+                      src={card.image}
+                      alt={card.footerBrand}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      loading="lazy"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5 text-white">
+                      <div className="text-xs sm:text-sm font-extrabold tracking-tight text-amber-200">
+                        {card.headline}
+                      </div>
+                      <div className="text-[11px] font-medium text-white/95 line-clamp-1">
+                        {card.subline}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="px-2.5 py-2 bg-white text-center border-t border-rose-100">
-                  <span className="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-[#881337] uppercase">
-                    {card.footerBrand}
-                  </span>
-                </div>
-              </button>
-            ))}
+                  <div className="px-2.5 py-2 bg-white text-center border-t border-rose-100">
+                    <span className="text-[10px] sm:text-[11px] font-extrabold tracking-wider text-[#881337] uppercase">
+                      {card.footerBrand}
+                    </span>
+                  </div>
+                </>
+              );
+              if (card.to) {
+                return (
+                  <Link
+                    key={card.id}
+                    to={card.to}
+                    className="group relative rounded-2xl overflow-hidden bg-white border border-amber-200/35 shadow-md hover:-translate-y-1 transition-all text-left cursor-pointer flex flex-col"
+                  >
+                    {cardContent}
+                  </Link>
+                );
+              }
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => card.action && onApplyFilter(card.action)}
+                  className="group relative rounded-2xl overflow-hidden bg-white border border-amber-200/35 shadow-md hover:-translate-y-1 transition-all text-left cursor-pointer flex flex-col"
+                >
+                  {cardContent}
+                </button>
+              );
+            })}
           </div>
         </div>
 

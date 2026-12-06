@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles } from 'lucide-react';
 
 export interface BentoOccasionFilter {
@@ -15,7 +16,8 @@ const BENTO_CARDS: Array<{
   subtitle: string;
   tag: string;
   image: string;
-  filter: BentoOccasionFilter;
+  filter?: BentoOccasionFilter;
+  to?: string;
   span: string;
 }> = [
   {
@@ -43,11 +45,11 @@ const BENTO_CARDS: Array<{
     span: '',
   },
   {
-    title: 'Reception Drapes',
-    subtitle: 'Sculpted satin gowns & bandhgalas',
-    tag: 'Black-Tie Heritage',
-    image: '/images/couture/womens-emerald-satin-gown.jpg',
-    filter: { audience: 'ALL', occasion: 'Wedding Guest' },
+    title: 'Weaves of India — Heritage Atlas',
+    subtitle: 'Discover authentic GI-tagged handloom sarees, bridal poshaaks, and royal sherwanis curated state by state across 18 Indian regions.',
+    tag: 'Interactive State-by-State Couture Map',
+    image: '/images/heritage/gj-patola-saree.jpg',
+    to: '/heritage',
     span: 'lg:col-span-2',
   },
 ];
@@ -75,42 +77,62 @@ export const OccasionBentoLookbook: React.FC<OccasionBentoLookbookProps> = ({ on
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 auto-rows-[210px] gap-4">
-          {BENTO_CARDS.map((card) => (
-            <button
-              key={card.title}
-              type="button"
-              onClick={() => onSelectLook(card.filter)}
-              className={`group relative overflow-hidden rounded-3xl border gold-hairline text-left shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer ${card.span}`}
-            >
-              <img
-                src={card.image}
-                alt={card.title}
-                className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
-                loading="lazy"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(24,4,10,0.08) 20%, rgba(24,4,10,0.78) 100%)',
-                }}
-              />
-              <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-4 py-3 text-white flex items-center justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-amber-200 block">
-                    {card.tag}
+          {BENTO_CARDS.map((card) => {
+            const cardInner = (
+              <>
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
+                  loading="lazy"
+                />
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(24,4,10,0.08) 20%, rgba(24,4,10,0.78) 100%)',
+                  }}
+                />
+                <div className="absolute inset-x-3 bottom-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-4 py-3 text-white flex items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-amber-200 block">
+                      {card.tag}
+                    </span>
+                    <h3 className="text-base sm:text-lg font-serif font-bold leading-tight">
+                      {card.title}
+                    </h3>
+                    <p className="text-[11px] text-rose-100/90 line-clamp-2">{card.subtitle}</p>
+                  </div>
+                  <span className="w-8 h-8 rounded-full bg-white/90 text-[#881337] flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
+                    <ArrowRight className="w-4 h-4" />
                   </span>
-                  <h3 className="text-base sm:text-lg font-serif font-bold leading-tight">
-                    {card.title}
-                  </h3>
-                  <p className="text-[11px] text-rose-100/85 line-clamp-1">{card.subtitle}</p>
                 </div>
-                <span className="w-8 h-8 rounded-full bg-white/90 text-[#881337] flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
-                  <ArrowRight className="w-4 h-4" />
-                </span>
-              </div>
-            </button>
-          ))}
+              </>
+            );
+
+            if (card.to) {
+              return (
+                <Link
+                  key={card.title}
+                  to={card.to}
+                  className={`group relative overflow-hidden rounded-3xl border gold-hairline text-left shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer block ${card.span}`}
+                >
+                  {cardInner}
+                </Link>
+              );
+            }
+
+            return (
+              <button
+                key={card.title}
+                type="button"
+                onClick={() => card.filter && onSelectLook(card.filter)}
+                className={`group relative overflow-hidden rounded-3xl border gold-hairline text-left shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer ${card.span}`}
+              >
+                {cardInner}
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

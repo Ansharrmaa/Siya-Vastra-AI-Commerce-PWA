@@ -25,12 +25,16 @@ vi.mock('@/context/WishlistContext', () => ({
 describe('Quiet Luxury Couture UI Upgrades', () => {
   it('renders 4-card Editorial Occasion Bento Lookbook and triggers filter', () => {
     const onSelectLook = vi.fn();
-    render(<OccasionBentoLookbook onSelectLook={onSelectLook} />);
+    render(
+      <MemoryRouter>
+        <OccasionBentoLookbook onSelectLook={onSelectLook} />
+      </MemoryRouter>
+    );
 
     expect(screen.getByText('Bridal Trousseau')).toBeInTheDocument();
     expect(screen.getByText('Groom Baraat')).toBeInTheDocument();
     expect(screen.getByText('Festive Diwali')).toBeInTheDocument();
-    expect(screen.getByText('Reception Drapes')).toBeInTheDocument();
+    expect(screen.getByText('Weaves of India — Heritage Atlas')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Groom Baraat'));
     expect(onSelectLook).toHaveBeenCalledWith({ audience: 'MEN', occasion: 'Bridal' });
