@@ -235,6 +235,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Trousseau',
         priceInr: 64000,
         swatchHex: '#7F1D1D',
+        imageUrl: '/images/heritage/up-tanchoi-lehenga.jpg',
       },
       {
         id: 'up-w5',
@@ -244,6 +245,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Mehendi & Eid',
         priceInr: 28500,
         swatchHex: '#D4AF37',
+        imageUrl: '/images/heritage/up-lucknowi-gharara.jpg',
       },
     ],
     mensWardrobe: [
@@ -341,6 +343,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Gujarati Wedding Phere',
         priceInr: 46500,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/heritage/gj-panetar-saree.jpg',
       },
       {
         id: 'gj-w3',
@@ -350,6 +353,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Hasta Melap Ritual',
         priceInr: 38000,
         swatchHex: '#991B1B',
+        imageUrl: '/images/heritage/gj-gharchola-odhni.jpg',
       },
       {
         id: 'gj-w4',
@@ -359,6 +363,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Navratri & Garba',
         priceInr: 29500,
         swatchHex: '#F59E0B',
+        imageUrl: '/images/heritage/gj-kutchi-chaniya.jpg',
       },
       {
         id: 'gj-w5',
@@ -368,6 +373,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Winter Cultural Evenings',
         priceInr: 19800,
         swatchHex: '#047857',
+        imageUrl: '/images/heritage/gj-tangaliya-drape.jpg',
       },
     ],
     mensWardrobe: [
@@ -379,6 +385,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Navratri & Folk Galas',
         priceInr: 17500,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/heritage/gj-kutchi-kediyu.jpg',
       },
       {
         id: 'gj-m2',
@@ -388,6 +395,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Wedding Reception',
         priceInr: 48000,
         swatchHex: '#B91C1C',
+        imageUrl: '/images/heritage/gj-patola-bandhgala.jpg',
       },
       {
         id: 'gj-m3',
@@ -397,6 +405,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Mandap Puja',
         priceInr: 22400,
         swatchHex: '#F59E0B',
+        imageUrl: '/images/heritage/gj-jamnagari-kurta.jpg',
       },
       {
         id: 'gj-m4',
@@ -406,6 +415,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Winter Ceremonies',
         priceInr: 15900,
         swatchHex: '#1E3A8A',
+        imageUrl: '/images/heritage/gj-bhujodi-dhabla.jpg',
       },
       {
         id: 'gj-m5',
