@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, BrowserRouter } from 'react-router-dom';
 import { ProductDetailPage } from '@/pages/Products/ProductDetailPage';
-import { HomePage } from '@/pages/Home/HomePage';
+import { CollectionsPage } from '@/pages/Collections/CollectionsPage';
 import { productService, ProductDTO, ProductReviewsSummaryDTO } from '@/services/productService';
 
 vi.mock('@/context/AuthContext', () => ({
@@ -196,10 +196,10 @@ describe('Product Reviews & Ratings Feature', () => {
     });
   });
 
-  it('displays product card star badge and supports Top Rated sort tab on HomePage', async () => {
+  it('displays product card star badge and supports Top Rated sort tab on CollectionsPage', async () => {
     render(
       <BrowserRouter>
-        <HomePage />
+        <CollectionsPage />
       </BrowserRouter>
     );
 

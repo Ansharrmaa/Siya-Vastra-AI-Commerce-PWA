@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppHeader } from '@/components/layout/AppHeader';
-import { HomePage } from '@/pages/Home/HomePage';
+import { CollectionsPage } from '@/pages/Collections/CollectionsPage';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
 import { CartPage } from '@/pages/Cart/CartPage';
 import { CheckoutPage } from '@/pages/Checkout/CheckoutPage';
@@ -99,10 +99,10 @@ describe('Admin Storefront Return Navigation & Order Restrictions', () => {
     expect(screen.queryByRole('link', { name: /Saved Wishlist/i })).toBeNull();
   });
 
-  it('hides Add to Cart and Wishlist actions on Storefront HomePage cards for ADMIN', async () => {
+  it('hides Add to Cart and Wishlist actions on Storefront CollectionsPage cards for ADMIN', async () => {
     render(
-      <MemoryRouter initialEntries={['/customerhome']}>
-        <HomePage />
+      <MemoryRouter initialEntries={['/collections']}>
+        <CollectionsPage />
       </MemoryRouter>
     );
 

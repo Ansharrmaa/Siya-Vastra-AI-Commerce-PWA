@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
-import { HomePage } from '@/pages/Home/HomePage';
+import { MemoryRouter } from 'react-router-dom';
+import { CollectionsPage } from '@/pages/Collections/CollectionsPage';
 import { QuickViewModal } from '@/components/common/QuickViewModal';
 import { productService, ProductDTO } from '@/services/productService';
 
@@ -84,9 +84,9 @@ describe('Navbar Search, Flipkart-Style Filters, Sort Tabs & Quick View Modal', 
 
   it('keeps search in Navbar only, filters via Flipkart left sidebar, and sorts via Sort By tabs', async () => {
     render(
-      <BrowserRouter>
-        <HomePage />
-      </BrowserRouter>
+      <MemoryRouter initialEntries={['/collections']}>
+        <CollectionsPage />
+      </MemoryRouter>
     );
 
     expect(
@@ -136,9 +136,9 @@ describe('Navbar Search, Flipkart-Style Filters, Sort Tabs & Quick View Modal', 
 
   it('opens QuickViewModal from card without navigation, adds with tailoring note, and preserves scroll', async () => {
     render(
-      <BrowserRouter>
-        <HomePage />
-      </BrowserRouter>
+      <MemoryRouter initialEntries={['/collections']}>
+        <CollectionsPage />
+      </MemoryRouter>
     );
 
     const quickViewBtn = await screen.findByRole('button', {
@@ -172,7 +172,7 @@ describe('Navbar Search, Flipkart-Style Filters, Sort Tabs & Quick View Modal', 
     const onOpenNotifyMe = vi.fn();
     const onClose = vi.fn();
     render(
-      <BrowserRouter>
+      <MemoryRouter>
         <QuickViewModal
           product={{ ...SAMPLE_PRODUCTS[0], stock: 0 }}
           inCartQty={0}
@@ -183,7 +183,7 @@ describe('Navbar Search, Flipkart-Style Filters, Sort Tabs & Quick View Modal', 
           onToggleWishlist={vi.fn()}
           onOpenNotifyMe={onOpenNotifyMe}
         />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Notify Me When Restocked/i }));

@@ -91,8 +91,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isStorefrontRoute =
-    location.pathname === '/' || location.pathname === '/customerhome';
+  const isCollectionsRoute = location.pathname === '/collections';
 
   const urlQuery = searchParams.get('q') || '';
   const urlAudience = (searchParams.get('audience') || 'ALL').toUpperCase();
@@ -151,7 +150,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
 
   // Live debounce URL sync when already on storefront
   useEffect(() => {
-    if (!isStorefrontRoute) return;
+    if (!isCollectionsRoute) return;
     const trimmed = searchText.trim();
     if (trimmed === urlQuery.trim()) return;
     const timer = window.setTimeout(() => {
@@ -161,7 +160,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
       setSearchParams(next, { replace: true });
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [searchText, isStorefrontRoute, urlQuery, searchParams, setSearchParams]);
+  }, [searchText, isCollectionsRoute, urlQuery, searchParams, setSearchParams]);
 
   // Fetch instant autocomplete product previews when typing 2+ characters
   useEffect(() => {
@@ -210,7 +209,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
     setSearchText(queryValue);
     setIsOpen(false);
 
-    const next = new URLSearchParams(isStorefrontRoute ? searchParams : undefined);
+    const next = new URLSearchParams(isCollectionsRoute ? searchParams : undefined);
     if (trimmed) next.set('q', trimmed);
     else next.delete('q');
 
@@ -223,14 +222,11 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
     if (extra?.maxPrice) next.set('maxPrice', extra.maxPrice);
 
     const qs = next.toString();
-    if (isStorefrontRoute) {
+    if (isCollectionsRoute) {
       setSearchParams(next, { replace: true });
-      const el = document.getElementById('product-catalog');
-      if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth' });
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      navigate(qs ? `/customerhome?${qs}#product-catalog` : '/customerhome#product-catalog');
+      navigate(qs ? `/collections?${qs}` : '/collections');
     }
   };
 
@@ -254,7 +250,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
     setSearchText('');
     setSuggestions([]);
     setHighlightedIdx(-1);
-    if (isStorefrontRoute) {
+    if (isCollectionsRoute) {
       const next = new URLSearchParams(searchParams);
       next.delete('q');
       setSearchParams(next, { replace: true });
@@ -264,7 +260,7 @@ export const NavbarSearch: React.FC<NavbarSearchProps> = ({ variant = 'desktop' 
 
   const handleScopeChange = (nextScope: SearchAudienceScope) => {
     setScope(nextScope);
-    if (isStorefrontRoute) {
+    if (isCollectionsRoute) {
       const next = new URLSearchParams(searchParams);
       if (nextScope !== 'ALL') next.set('audience', nextScope);
       else next.delete('audience');

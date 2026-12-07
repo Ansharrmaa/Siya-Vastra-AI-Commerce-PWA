@@ -45,10 +45,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       subtitle: 'Handwoven Varanasi silks, Paithanis & contemporary drapes',
       image: '/images/sarees/banarasi-emerald.jpg',
       links: [
-        { label: 'Heritage Sarees', to: '/customerhome?audience=WOMEN&q=Saree#product-catalog' },
-        { label: 'Anarkalis & Kurta Sets', to: '/customerhome?audience=WOMEN&q=Kurta#product-catalog' },
-        { label: 'Contemporary Drapes', to: '/customerhome?audience=WOMEN&q=Drape#product-catalog' },
-        { label: 'Festive & Diwali Edit', to: '/customerhome?audience=WOMEN&occasion=Festive%20%26%20Diwali#product-catalog' },
+        { label: 'Heritage Sarees', to: '/collections?audience=WOMEN&q=Saree' },
+        { label: 'Anarkalis & Kurta Sets', to: '/collections?audience=WOMEN&q=Kurta' },
+        { label: 'Contemporary Drapes', to: '/collections?audience=WOMEN&q=Drape' },
+        { label: 'Festive & Diwali Edit', to: '/collections?audience=WOMEN&occasion=Festive%20%26%20Diwali' },
       ],
     },
     MEN: {
@@ -56,10 +56,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       subtitle: 'Zardozi sherwanis, Jodhpuri bandhgalas & handloom kurtas',
       image: '/images/couture/mens-sherwani-ivory.jpg',
       links: [
-        { label: 'Royal Sherwanis', to: '/customerhome?audience=MEN&q=Sherwani#product-catalog' },
-        { label: 'Jodhpuri Bandhgalas', to: '/customerhome?audience=MEN&q=Bandhgala#product-catalog' },
-        { label: 'Kurtas & Bundi Sets', to: '/customerhome?audience=MEN&q=Kurta#product-catalog' },
-        { label: 'Unisex Pashmina Stoles', to: '/customerhome?audience=UNISEX#product-catalog' },
+        { label: 'Royal Sherwanis', to: '/collections?audience=MEN&q=Sherwani' },
+        { label: 'Jodhpuri Bandhgalas', to: '/collections?audience=MEN&q=Bandhgala' },
+        { label: 'Kurtas & Bundi Sets', to: '/collections?audience=MEN&q=Kurta' },
+        { label: 'Unisex Pashmina Stoles', to: '/collections?audience=UNISEX' },
       ],
     },
     BRIDAL: {
@@ -67,10 +67,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       subtitle: 'Masterpiece 16-kali lehengas & bespoke groom ensembles',
       image: '/images/couture/womens-jodhpuri-pastel-lehenga.jpg',
       links: [
-        { label: 'Bridal Lehengas', to: '/customerhome?audience=WOMEN&occasion=Bridal#product-catalog' },
-        { label: 'Groom Sherwanis', to: '/customerhome?audience=MEN&occasion=Bridal#product-catalog' },
-        { label: 'Ceremonial Veils & Doshaalas', to: '/customerhome?audience=UNISEX&occasion=Bridal#product-catalog' },
-        { label: 'Haute Couture ₹55,000+', to: '/customerhome?sort=price_desc#product-catalog' },
+        { label: 'Bridal Lehengas', to: '/collections?audience=WOMEN&occasion=Bridal' },
+        { label: 'Groom Sherwanis', to: '/collections?audience=MEN&occasion=Bridal' },
+        { label: 'Ceremonial Veils & Doshaalas', to: '/collections?audience=UNISEX&occasion=Bridal' },
+        { label: 'Haute Couture ₹55,000+', to: '/collections?sort=price_desc' },
       ],
     },
     HERITAGE: {
@@ -130,8 +130,8 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                   key === 'HERITAGE'
                     ? '/heritage'
                     : key === 'BRIDAL'
-                    ? '/customerhome?occasion=Bridal#product-catalog'
-                    : `/customerhome?audience=${key}#product-catalog`
+                    ? '/collections?occasion=Bridal'
+                    : `/collections?audience=${key}`
                 );
               }}
               className={`py-2 border-b-2 transition-colors cursor-pointer ${
