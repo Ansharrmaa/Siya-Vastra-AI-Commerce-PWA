@@ -468,6 +468,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Muhurat',
         priceInr: 64500,
         swatchHex: '#6B21A8',
+        imageUrl: '/images/sarees/paithani-peacock.jpg',
       },
       {
         id: 'mh-w2',
@@ -542,6 +543,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Muhurtham Wedding',
         priceInr: 54000,
         swatchHex: '#BE123C',
+        imageUrl: '/images/sarees/kanchipuram-rose.jpg',
       },
       {
         id: 'tn-w2',
@@ -551,6 +553,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Reception',
         priceInr: 68000,
         swatchHex: '#FBBF24',
+        imageUrl: '/images/couture/womens-kanjeevaram-gold-lehenga.jpg',
       },
       {
         id: 'tn-w3',
@@ -571,6 +574,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Wedding Muhurtham',
         priceInr: 18500,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/couture/mens-temple-kurta-dhoti.jpg',
       },
       {
         id: 'tn-m2',
@@ -770,6 +774,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Bridal Trousseau',
         priceInr: 32900,
         swatchHex: '#0369A1',
+        imageUrl: '/images/sarees/gadwal-navy.jpg',
       },
       {
         id: 'tg-w2',
@@ -799,6 +804,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Royal Reception',
         priceInr: 64000,
         swatchHex: '#065F46',
+        imageUrl: '/images/couture/mens-nizam-emerald-achkan.jpg',
       },
       {
         id: 'tg-m2',
@@ -808,6 +814,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Evening Walima',
         priceInr: 49500,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/couture/mens-deccan-ivory-pashmina.jpg',
       },
     ],
   },
