@@ -80,6 +80,8 @@ describe('Weaves of India — Heritage Atlas', () => {
       'gujarat',
       'maharashtra',
       'tamil-nadu',
+      'kerala',
+      'karnataka',
       'telangana',
     ]);
     for (const state of INDIAN_STATE_COUTURE) {
@@ -105,14 +107,15 @@ describe('Weaves of India — Heritage Atlas', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByText('Available Now').length).toBe(6);
-    expect(screen.getAllByText('Not Available Yet').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Available Now').length).toBe(8);
     expect(screen.getByText('Rajputi Bridal Gotapatti Poshaak')).toBeTruthy();
     expect(screen.getByText('Women · Bridal Phere')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Next Rajasthan outfit' }));
     expect(screen.getByText('Jaipuri Shikari Bandhani Ghagra Choli')).toBeTruthy();
 
+    fireEvent.click(screen.getByRole('button', { name: 'East' }));
+    expect(screen.getAllByText('Not Available Yet').length).toBeGreaterThanOrEqual(1);
     fireEvent.click(screen.getByRole('button', { name: 'South' }));
     expect(screen.getByText('Tamil Nadu')).toBeTruthy();
     expect(screen.queryByText('Rajasthan')).toBeNull();

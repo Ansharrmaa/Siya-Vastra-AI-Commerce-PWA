@@ -588,6 +588,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'kl',
     name: 'Kerala',
     region: 'South',
+    isAvailable: true,
     cluster: 'Balaramapuram · Kuthampully · Chendamangalam',
     tagline: 'Unbleached Ivory Kasavu & Burnished Gold Tissue',
     story:
@@ -615,6 +616,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Onam & Morning Weddings',
         priceInr: 14500,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/heritage/kl-balaramapuram-kasavu.jpg',
       },
       {
         id: 'kl-w2',
@@ -624,6 +626,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Kerala Bridal Muhurtham',
         priceInr: 24900,
         swatchHex: '#D4AF37',
+        imageUrl: '/images/heritage/kl-kuthampully-tissue.jpg',
       },
       {
         id: 'kl-w3',
@@ -644,6 +647,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Kerala Groom Muhurtham',
         priceInr: 8900,
         swatchHex: '#FAF7F2',
+        imageUrl: '/images/heritage/kl-double-kara-mundu.jpg',
       },
       {
         id: 'kl-m2',
@@ -661,6 +665,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
     svgId: 'ka',
     name: 'Karnataka',
     region: 'South',
+    isAvailable: true,
     cluster: 'Mysore · Ilkal · Molakalmuru · Dharwad',
     tagline: 'Fluid Mysore Crepe Silk, Ilkal Kasuti & Mysore Peta',
     story:
@@ -688,6 +693,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Dasara & Receptions',
         priceInr: 34900,
         swatchHex: '#831843',
+        imageUrl: '/images/heritage/ka-mysore-crepe-saree.jpg',
       },
       {
         id: 'ka-w2',
@@ -697,6 +703,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Festive & Morning Puja',
         priceInr: 14500,
         swatchHex: '#991B1B',
+        imageUrl: '/images/heritage/ka-ilkal-tope-teni.jpg',
       },
       {
         id: 'ka-w3',
@@ -717,6 +724,7 @@ export const INDIAN_STATE_COUTURE: IndianStateCouture[] = [
         occasion: 'Royal Felicitation & Weddings',
         priceInr: 29500,
         swatchHex: '#EAB308',
+        imageUrl: '/images/heritage/ka-mysore-peta-panche.jpg',
       },
       {
         id: 'ka-m2',
