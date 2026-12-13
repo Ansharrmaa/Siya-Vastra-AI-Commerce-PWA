@@ -14,7 +14,6 @@ import {
   Menu,
   PackageCheck,
   PlusCircle,
-  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -40,6 +39,7 @@ import { AdminAiAnalystPanel } from '@/components/admin/AdminAiAnalystPanel';
 import { AdminPromotionsTab } from '@/components/admin/AdminPromotionsTab';
 import { AdminAuditLogsTab } from '@/components/admin/AdminAuditLogsTab';
 import { AdminProfileModal } from '@/components/admin/AdminProfileModal';
+import { AtelierPageLoader } from '@/components/common/AtelierPageLoader';
 import {
   AdminAuditLogDTO,
   AdminBusinessReportDTO,
@@ -717,11 +717,7 @@ export const AdminDashboardPage: React.FC = () => {
   }, [activeSalesList]);
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#faf8f6]">
-        <RefreshCw className="w-6 h-6 animate-spin text-[#881337]" />
-      </div>
-    );
+    return <AtelierPageLoader message="Opening Admin Atelier…" />;
   }
 
   if (isAuthenticated && user?.role !== 'ADMIN') {

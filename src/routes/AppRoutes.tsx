@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute, PublicOnlyRoute } from '@/components/layout/ProtectedRoute';
+import { AtelierPageLoader } from '@/components/common/AtelierPageLoader';
 import { HomePage } from '@/pages/Home/HomePage';
 
 const CollectionsPage = lazy(() =>
@@ -61,16 +62,7 @@ const ChangePasswordPage = lazy(() =>
   }))
 );
 
-const RouteFallback: React.FC = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[#faf8f6]">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 rounded-full border-2 border-[#881337] border-t-transparent animate-spin" />
-      <span className="text-xs font-semibold tracking-widest uppercase text-[#881337]">
-        Loading Siya Vastra Atelier…
-      </span>
-    </div>
-  </div>
-);
+const RouteFallback: React.FC = () => <AtelierPageLoader />;
 
 export const AppRoutes: React.FC = () => {
   return (
