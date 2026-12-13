@@ -93,6 +93,13 @@ const FALLBACK_PRODUCTS: ProductDTO[] = [
   },
 ];
 
+const HERO_SPOTLIGHTS = [
+  { label: 'Varanasi Katan Silks · Handwoven Zari', to: '/collections?q=Banarasi' },
+  { label: 'Jodhpuri Bridal Zardozi · Royal Lehengas', to: '/collections?occasion=Bridal' },
+  { label: 'Patan Double-Ikat Patola · Heritage Sarees', to: '/heritage?state=gujarat' },
+  { label: 'Mysore Crepe & Kasavu · South Couture', to: '/heritage?state=karnataka' },
+];
+
 export const HomePage: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const isAdmin = isAuthenticated && user?.role === 'ADMIN';
@@ -101,6 +108,29 @@ export const HomePage: React.FC = () => {
   const [products, setProducts] = useState<ProductDTO[]>(FALLBACK_PRODUCTS);
   const [emailInput, setEmailInput] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [heroSpotIdx, setHeroSpotIdx] = useState(0);
+  const [heroStatsProgress, setHeroStatsProgress] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setHeroSpotIdx((prev) => (prev + 1) % HERO_SPOTLIGHTS.length);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const start = performance.now();
+    const duration = 900;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setHeroStatsProgress(eased);
+      if (t < 1) rafId = window.requestAnimationFrame(step);
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -170,14 +200,31 @@ export const HomePage: React.FC = () => {
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-6">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill border border-rose-200 text-maroon-900 text-xs font-semibold shadow-sm bg-white/60">
-                  <Sparkles className="w-4 h-4 text-maroon-700" />
-                  <span>The 2026 Royal Heritage Collection</span>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill border border-rose-200 text-maroon-900 text-xs font-semibold shadow-sm bg-white/75 backdrop-blur-md">
+                    <span className="relative flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#881337] opacity-60" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#881337]" />
+                    </span>
+                    <Sparkles className="w-3.5 h-3.5 text-maroon-700" />
+                    <span>The 2026 Royal Heritage Collection</span>
+                  </div>
+
+                  <Link
+                    to={HERO_SPOTLIGHTS[heroSpotIdx].to}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-300/60 text-[#881337] text-[11px] font-bold shadow-2xs transition-all duration-300"
+                  >
+                    <span className="text-amber-600">✦</span>
+                    <span key={heroSpotIdx} className="animate-in fade-in slide-in-from-bottom-1 duration-300">
+                      {HERO_SPOTLIGHTS[heroSpotIdx].label}
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
                 </div>
 
                 <h1 className="text-4xl sm:text-5xl lg:text-6xl font-serif font-bold text-slate-900 leading-[1.15] tracking-tight">
                   Timeless Elegance,{' '}
-                  <span className="italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-maroon-900 via-rose-800 to-maroon-700">
+                  <span className="italic font-normal text-transparent bg-clip-text bg-gradient-to-r from-[#500724] via-[#b45309] to-[#881337] animate-hero-shimmer">
                     Handcrafted
                   </span>{' '}
                   for Royalty.
@@ -190,30 +237,34 @@ export const HomePage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-4 pt-2">
                   <Link
                     to="/collections"
-                    className="btn-maroon-solid inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm shadow-lg shadow-rose-950/25 hover:shadow-rose-950/35 hover:scale-[1.02] active:scale-[0.99] transition-all"
+                    className="group relative overflow-hidden btn-maroon-solid inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-semibold text-sm shadow-lg shadow-rose-950/25 hover:shadow-rose-950/35 hover:scale-[1.02] active:scale-[0.99] transition-all"
                   >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-gold-sweep"
+                    />
                     <span>Browse Collection</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
 
                   {!isAuthenticated ? (
                     <Link
                       to="/register"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/85 backdrop-blur-sm hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80 hover:-translate-y-0.5"
                     >
                       <span>Join The Privé Club</span>
                     </Link>
                   ) : isAdmin ? (
                     <Link
                       to="/admin/dashboard"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/85 backdrop-blur-sm hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80 hover:-translate-y-0.5"
                     >
                       <span>Open Admin Console</span>
                     </Link>
                   ) : (
                     <Link
                       to="/orders"
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white/85 backdrop-blur-sm hover:bg-rose-50 text-rose-950 font-semibold text-sm transition-all shadow-sm border border-rose-200/80 hover:-translate-y-0.5"
                     >
                       <span>My Orders</span>
                     </Link>
@@ -221,16 +272,22 @@ export const HomePage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-3 gap-4 pt-6 border-t border-rose-900/10 max-w-xl">
-                  <div>
-                    <div className="text-2xl font-bold font-serif text-maroon-900">100%</div>
+                  <div className="transition-transform duration-300 hover:-translate-y-0.5">
+                    <div className="text-2xl font-bold font-serif text-maroon-900">
+                      {Math.round(100 * heroStatsProgress)}%
+                    </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">Pure Silk Certified</div>
                   </div>
-                  <div>
-                    <div className="text-2xl font-bold font-serif text-maroon-900">1,200+</div>
+                  <div className="transition-transform duration-300 hover:-translate-y-0.5">
+                    <div className="text-2xl font-bold font-serif text-maroon-900">
+                      {Math.round(1200 * heroStatsProgress).toLocaleString('en-IN')}+
+                    </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">Artisan Families</div>
                   </div>
-                  <div>
-                    <div className="text-2xl font-bold font-serif text-maroon-900">4.9 ★</div>
+                  <div className="transition-transform duration-300 hover:-translate-y-0.5">
+                    <div className="text-2xl font-bold font-serif text-maroon-900">
+                      {(4.9 * heroStatsProgress).toFixed(1)} ★
+                    </div>
                     <div className="text-xs text-slate-500 font-medium mt-0.5">25,000+ Patrons</div>
                   </div>
                 </div>

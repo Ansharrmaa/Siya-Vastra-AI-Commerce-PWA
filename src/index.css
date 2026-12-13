@@ -163,3 +163,20 @@
 .animate-atelier-marquee:hover {
   animation-play-state: paused;
 }
+
+@keyframes heroTextShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-hero-shimmer {
+  background-size: 200% auto;
+  animation: heroTextShimmer 4.5s ease-in-out infinite;
+}
