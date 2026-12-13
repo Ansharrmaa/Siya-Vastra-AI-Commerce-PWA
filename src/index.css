@@ -117,3 +117,49 @@
   background-color: #4c0519 !important;
   color: #ffffff !important;
 }
+
+@keyframes royalFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-1deg);
+  }
+}
+
+.animate-royal-float {
+  animation: royalFloat 4.2s ease-in-out infinite;
+}
+
+@keyframes royalGoldSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.animate-gold-sweep {
+  animation: royalGoldSweep 4.8s ease-in-out infinite;
+}
+
+@keyframes atelierMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-atelier-marquee {
+  display: flex;
+  width: max-content;
+  animation: atelierMarquee 26s linear infinite;
+}
+
+.animate-atelier-marquee:hover {
+  animation-play-state: paused;
+}
