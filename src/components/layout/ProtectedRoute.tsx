@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
-import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { AtelierPageLoader } from '@/components/common/AtelierPageLoader';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -12,14 +12,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <LoadingSpinner size="lg" />
-          <p className="text-xs font-medium text-slate-500">Checking active session...</p>
-        </div>
-      </div>
-    );
+    return <AtelierPageLoader message="Checking Active Session…" />;
   }
 
   if (!isAuthenticated) {
@@ -30,15 +23,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
 };
 
 export const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
+  const { user, isAuthenticated } = useAuth();
 
   if (isAuthenticated) {
     return <Navigate to={user?.role === 'ADMIN' ? '/admin/dashboard' : '/customerhome'} replace />;

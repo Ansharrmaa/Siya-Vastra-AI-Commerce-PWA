@@ -45,7 +45,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const initializeAuth = async () => {
       try {
-        const currentUser = await authService.getCurrentUser();
+        const timeoutPromise = new Promise<null>((resolve) =>
+          window.setTimeout(() => resolve(null), 8000)
+        );
+        const currentUser = await Promise.race([
+          authService.getCurrentUser(),
+          timeoutPromise,
+        ]);
         if (isMounted) {
           setUser(currentUser);
         }
