@@ -35,6 +35,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   );
   const [setupNotice, setSetupNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (clientId) return;
@@ -115,16 +116,35 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     );
   }
 
+  const handleFallbackClick = async () => {
+    setRetrying(true);
+    setSetupNotice('Connecting to authentication server...');
+    try {
+      const id = await authService.getGoogleClientId();
+      if (id) {
+        setClientId(id);
+        setSetupNotice(null);
+      } else {
+        setSetupNotice(
+          'Google Sign-In is not configured on this server yet. Please sign in with your ID and password.'
+        );
+      }
+    } catch {
+      setSetupNotice(
+        'Server is waking up. Please wait a few seconds and click Continue with Google again.'
+      );
+    } finally {
+      setRetrying(false);
+    }
+  };
+
   return (
     <div className="space-y-2">
       <button
         type="button"
-        onClick={() =>
-          setSetupNotice(
-            'Add your Google OAuth Client ID (GOOGLE_CLIENT_ID in reg-log-backend/.env) to activate live Google Sign-In.'
-          )
-        }
-        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-2xl border border-rose-200 bg-white hover:bg-rose-50/70 text-xs font-semibold text-slate-800 shadow-sm transition-all cursor-pointer"
+        disabled={retrying}
+        onClick={handleFallbackClick}
+        className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-2xl border border-rose-200 bg-white hover:bg-rose-50/70 disabled:opacity-60 text-xs font-semibold text-slate-800 shadow-sm transition-all cursor-pointer"
       >
         <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
           <path
